@@ -96,7 +96,6 @@ jobs:
     container: mcr.microsoft.com/playwright:v1.65.1-noble
     env:
       CI: 'true'
-      HOME: /root
       # ubuntu-latest has 4 vCPUs; one worker per CPU keeps browsers from starving each other.
       PARALLEL_STREAMS: ${{ inputs.parallel_streams || '4' }}
     steps:
@@ -117,7 +116,10 @@ jobs:
         run: |
           PROJECTS=""
           if [ "${{ inputs.test_scope || 'all' }}" != "all" ]; then PROJECTS="--project=${{ inputs.test_scope }}"; fi
-          npx playwright test $PROJECTS --workers="$PARALLEL_STREAMS"
+          # Firefox refuses a HOME owned by another user, and the container runs as root. HOME is set here, inside the
+          # container, not in the job env: job env also reaches the host's `docker exec`, whose Docker client then fails
+          # to read /root/.docker/config.json and warns on every step.
+          HOME=/root npx playwright test $PROJECTS --workers="$PARALLEL_STREAMS"
       - name: Clean up sensitive files
         if: always()
         run: rm -rf playwright/sensitive-data
@@ -129,7 +131,11 @@ jobs:
           GIT_AUTHOR_EMAIL: '41898282+github-actions[bot]@users.noreply.github.com'
           GIT_COMMITTER_NAME: 'github-actions[bot]'
           GIT_COMMITTER_EMAIL: '41898282+github-actions[bot]@users.noreply.github.com'
-        run: node scripts/collect-test-results.js --reports reports/results.json
+        # The checkout belongs to the runner user, while container steps run as root, so git refuses the repository
+        # as "dubious ownership" unless it is marked safe. The collector's git plumbing needs it to push the ledger.
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          node scripts/collect-test-results.js --reports reports/results.json
       - name: Build sign-off report
         if: ${{ !cancelled() && inputs.generate_signoff_report == true }}
         run: npm run report:signoff -- --reports reports/results.json --output-dir reports
