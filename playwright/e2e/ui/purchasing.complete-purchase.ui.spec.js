@@ -1,4 +1,5 @@
 import { test, expect } from '../../support/fixtures';
+import { req } from '../../support/req';
 import { inventoryPage, cartPage, headerComp, checkoutPage, checkoutOverviewPage, checkoutCompletePage } from '../../selectors/selectors';
 import { l10n } from '../../support/l10n';
 import { pages } from '../../support/urls';
@@ -50,7 +51,7 @@ test.describe('CompletePurchase: Given No preconditions', () => {
     test('CompletePurchase.STANDARD: Then user should see an order summary page with product details', async () => {
       await cartPage__validateProductDetails(page, chosenProducts, examples.buggyProductData);
     });
-    test('CompletePurchase.STANDARD: Then user should see total price calculation', async () => {
+    test('CompletePurchase.STANDARD: Then user should see total price calculation', req({ bugs: ['BUG-PURCHASE-001'], note: 'Amounts are compared in cents: the page can show a raw floating-point item total.' }), async () => {
       await checkoutOverviewPage__validatePriceSummary(page, chosenProducts, PRICE_DECIMAL_PLACES);
     });
   });

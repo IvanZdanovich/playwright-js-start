@@ -3,19 +3,20 @@ import { checkoutOverviewPage } from '../../selectors/selectors';
 import { l10n } from '../../support/l10n';
 
 /**
- * Asserts item total, and that total = item total + tax.
- * Skipped when summing the prices hits a floating-point error (BUG-PURCHASE-001).
+ * Asserts, to the cent, that the item total equals the sum of the chosen prices and that total = item total + tax.
+ *
+ * Amounts are compared in integer cents, never as strings, because the page can show a raw floating-point sum such as
+ * "Item total: $59.980000000000004" (BUG-PURCHASE-001). The check runs for every product combination: the value
+ * must be right even while its formatting is wrong, and the spec links the formatting bug through req().
  */
 export async function checkoutOverviewPage__validatePriceSummary(page, chosenProducts, decimalPlaces) {
-  const totalPrice = chosenProducts.reduce((acc, product) => acc + product.price, 0);
-  const totalPriceCorrect = parseFloat(totalPrice.toFixed(decimalPlaces));
-  if (totalPrice !== totalPriceCorrect) return;
+  const toCents = (amount) => Math.round(amount * 10 ** decimalPlaces);
+  const centsShownIn = async (selector, label) => toCents(parseFloat((await page.locator(selector).innerText()).replace(`${label}: $`, '')));
 
-  await expect(page.locator(checkoutOverviewPage.itemsTotal)).toHaveText(`${l10n['checkoutOverviewPage.itemTotal']}: $${totalPriceCorrect}`);
+  await expect(page.locator(checkoutOverviewPage.itemsTotal)).toContainText(`${l10n['checkoutOverviewPage.itemTotal']}: $`);
+  const itemTotalCents = chosenProducts.reduce((sum, product) => sum + toCents(product.price), 0);
+  expect(await centsShownIn(checkoutOverviewPage.itemsTotal, l10n['checkoutOverviewPage.itemTotal']), 'item total in cents').toBe(itemTotalCents);
 
-  const taxText = await page.locator(checkoutOverviewPage.tax).innerText();
-  const taxValue = parseFloat(taxText.replace(`${l10n['checkoutOverviewPage.tax']}: $`, ''));
-  const totalText = await page.locator(checkoutOverviewPage.priceTotal).innerText();
-  const totalDisplayed = parseFloat(totalText.replace(`${l10n['checkoutOverviewPage.total']}: $`, ''));
-  expect(totalDisplayed).toBe(parseFloat((totalPriceCorrect + taxValue).toFixed(decimalPlaces)));
+  const taxCents = await centsShownIn(checkoutOverviewPage.tax, l10n['checkoutOverviewPage.tax']);
+  expect(await centsShownIn(checkoutOverviewPage.priceTotal, l10n['checkoutOverviewPage.total']), 'total in cents').toBe(itemTotalCents + taxCents);
 }
