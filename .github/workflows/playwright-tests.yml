@@ -1,8 +1,10 @@
 name: Playwright Tests
 
 on:
+  # Branches are tested through their pull request; a push trigger on them too would run every commit twice,
+  # doubling CI minutes and the load on the shared demo APIs.
   push:
-    branches: [main, 'feature/**']
+    branches: [main]
   pull_request:
   schedule:
     # Runs every Sunday at 2 AM UTC
