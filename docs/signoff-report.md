@@ -13,7 +13,7 @@ The report is optional; in CI it is only built when the `generate_signoff_report
    title path, its `.skip` / `.fixme` state (inherited by children; a `test` without a body counts as skipped) and its
    `req({ ... })` argument (inline, or a `const` bound to a `req()` call).
 2. **Runtime results** — the Playwright JSON report at `reports/results.json` (override with `--reports`, a file or a
-   folder of JSON reports). In CI this is the report merged from all shards.
+   folder of JSON reports, such as reports merged from shards).
 3. **Join** — static checks and runtime tests are matched on spec file + `test.describe` titles + test title. A runtime
    `passed` / `failed` / `skipped` state wins. A test with no result (a serial spec stopped by an earlier failure, or
    a failed hook) is shown as `Not Executed`, with the reason on hover. Template-literal titles (`${...}`) match the runtime
@@ -71,9 +71,10 @@ TARGET_ENV=qa BROWSER=chromium npm run report:signoff -- \
 ## CI integration
 
 `.github/workflows/playwright-tests.yml` builds the report when it is started manually with the
-`generate_signoff_report` input (default `false`; scheduled runs skip it). The `merge-reports` job, even when tests fail:
+`generate_signoff_report` input (default `false`; scheduled runs skip it). After the tests, the `tests` job, even when
+tests fail:
 
-1. merges the shard blobs into `reports/results.json` and the HTML report;
+1. reads `reports/results.json`, which the run's JSON reporter wrote;
 2. runs `npm run report:signoff` with `TARGET_ENV` and `BROWSER` taken from the workflow inputs;
 3. uploads `reports/signoff-report.html` as the `signoff-report-<run_number>-<run_attempt>` artifact.
 

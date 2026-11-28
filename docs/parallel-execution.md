@@ -23,23 +23,31 @@ npm run test:api                      # one project
 npx playwright test --project=e2e-ui  # any project
 ```
 
-## CI sharding
+## CI: one container, many workers
 
-A shard is one CI machine running a slice of the spec files. The weekly workflow runs a matrix of shards, each with
-`--shard=<index>/<total>` and the `blob` reporter, then merges the blobs into one HTML and one JSON report:
+The `tests` job in `.github/workflows/playwright-tests.yml` runs the whole suite in one Playwright container with
+`--workers=$PARALLEL_STREAMS` (default 4, the vCPU count of `ubuntu-latest`; set it with the `parallel_streams` input).
+The config's reporters write `reports/results.json` and the HTML report directly, and the same job then records the
+flaky ledger and builds the sign-off report. There is no merge step.
+
+This replaces the parallel runner script of the Cypress version, which split spec files into streams itself. It also
+replaced an earlier two-shard setup here: each shard paid about 25 s of container start for 6 to 17 s of tests, and an
+extra billed minute.
+
+## Sharding a large suite
+
+When one machine is saturated, split the suite across CI machines with `--shard=<index>/<total>` and the `blob`
+reporter, then merge the blobs into one JSON report so the ledger and the sign-off report still see one run:
 
 ```bash
 npx playwright test --shard=1/2 --reporter=blob
 npx playwright merge-reports --reporter=html,json ./all-blob-reports
 ```
 
-The merged JSON at `reports/results.json` feeds the flaky ledger and the sign-off report, so they see one run, not one
-per shard.
-
 ## Choosing a count
 
 - **Workers** — about one per CPU core for API specs; UI specs each start a browser, so use fewer on small machines.
-- **Shards** — add a shard when one machine is saturated. Each shard pays the browser install and `npm ci` again.
+- **Shards** — add them only when one machine is saturated. Each shard pays the container start and `npm ci` again.
 - **Too many workers** — show up as timeouts, not as speed. Lower `PARALLEL_STREAMS` first.
 
 ## Source of truth

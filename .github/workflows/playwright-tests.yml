@@ -1,8 +1,10 @@
 name: Playwright Tests
 
 on:
+  # Branches are tested through their pull request; a push trigger on them too would run every commit twice,
+  # doubling CI minutes and the load on the shared demo APIs.
   push:
-    branches: [main, 'feature/**']
+    branches: [main]
   pull_request:
   schedule:
     # Runs every Sunday at 2 AM UTC
@@ -29,6 +31,11 @@ on:
         default: 'chromium'
         type: choice
         options: [chromium, chrome, edge, firefox, webkit]
+      parallel_streams:
+        description: 'Playwright workers in the test container'
+        default: '4'
+        type: choice
+        options: ['1', '2', '3', '4']
       test_scope:
         description: 'Playwright project(s) to run'
         default: 'all'
@@ -84,15 +91,14 @@ jobs:
   tests:
     if: ${{ github.event_name != 'workflow_dispatch' || inputs.run_tests != false }}
     runs-on: ubuntu-latest
-    # Same image as the Dockerfile; its tag must equal the @playwright/test version.
+    # One container runs the whole suite with Playwright workers: spec files run in parallel, tests inside a file in
+    # order. The image tag must equal the @playwright/test version, as in the Dockerfile.
     container: mcr.microsoft.com/playwright:v1.65.1-noble
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2]
     env:
       CI: 'true'
       HOME: /root
+      # ubuntu-latest has 4 vCPUs; one worker per CPU keeps browsers from starving each other.
+      PARALLEL_STREAMS: ${{ inputs.parallel_streams || '4' }}
     steps:
       - uses: actions/checkout@v7
       - run: npm ci
@@ -111,41 +117,13 @@ jobs:
         run: |
           PROJECTS=""
           if [ "${{ inputs.test_scope || 'all' }}" != "all" ]; then PROJECTS="--project=${{ inputs.test_scope }}"; fi
-          npx playwright test $PROJECTS --shard=${{ matrix.shard }}/${{ strategy.job-total }} --reporter=blob
+          npx playwright test $PROJECTS --workers="$PARALLEL_STREAMS"
       - name: Clean up sensitive files
         if: always()
         run: rm -rf playwright/sensitive-data
-      - name: Upload blob report
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: blob-report-${{ matrix.shard }}
-          path: blob-report
-          retention-days: 1
-
-  merge-reports:
-    if: ${{ !cancelled() && (github.event_name != 'workflow_dispatch' || inputs.run_tests != false) }}
-    needs: tests
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v6
-        with:
-          node-version: '24'
-          cache: 'npm'
-      - run: npm ci
-      - uses: actions/download-artifact@v7
-        with:
-          path: all-blob-reports
-          pattern: blob-report-*
-          merge-multiple: true
-      - name: Merge shard reports into HTML and JSON
-        run: |
-          PLAYWRIGHT_HTML_OUTPUT_DIR=reports/html PLAYWRIGHT_JSON_OUTPUT_FILE=reports/results.json \
-            npx playwright merge-reports --reporter=html,json ./all-blob-reports
       - name: Register flaky tests
+        if: ${{ !cancelled() }}
         env:
-          CI: 'true'
           RESULTS_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
           GIT_AUTHOR_NAME: 'github-actions[bot]'
           GIT_AUTHOR_EMAIL: '41898282+github-actions[bot]@users.noreply.github.com'
@@ -153,16 +131,19 @@ jobs:
           GIT_COMMITTER_EMAIL: '41898282+github-actions[bot]@users.noreply.github.com'
         run: node scripts/collect-test-results.js --reports reports/results.json
       - name: Build sign-off report
-        if: ${{ inputs.generate_signoff_report == true }}
+        if: ${{ !cancelled() && inputs.generate_signoff_report == true }}
         run: npm run report:signoff -- --reports reports/results.json --output-dir reports
       - name: Upload Playwright report
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: playwright-report-${{ github.run_number }}
-          path: reports/
+          path: |
+            reports/
+            test-results/
           retention-days: 30
       - name: Upload sign-off report
-        if: ${{ inputs.generate_signoff_report == true }}
+        if: ${{ !cancelled() && inputs.generate_signoff_report == true }}
         uses: actions/upload-artifact@v7
         with:
           name: signoff-report-${{ github.run_number }}-${{ github.run_attempt }}
@@ -189,7 +170,7 @@ jobs:
           retention-days: 30
 
   generate-flaky-report:
-    needs: merge-reports
+    needs: tests
     if: ${{ !cancelled() && inputs.generate_flaky_report == true }}
     runs-on: ubuntu-latest
     steps:

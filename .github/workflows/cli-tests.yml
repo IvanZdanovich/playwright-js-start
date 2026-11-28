@@ -3,6 +3,7 @@ name: CLI Tests
 # Path-filtered so projects scaffolded without bin/ never trigger it.
 on:
   push:
+    branches: [main]
     paths:
       - 'bin/**'
   pull_request:
