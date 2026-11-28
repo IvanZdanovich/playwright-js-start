@@ -17,8 +17,9 @@ map a Cypress habit to its Playwright form, or to learn why a piece of the sourc
 
 - **Serial specs with one shared page.** Cypress kept state between `it` blocks with `testIsolation: false`. Here each
   spec calls `test.describe.configure({ mode: 'serial' })` and opens one page in the top `test.beforeAll`. Trade-off:
-  after a failure Playwright skips the rest of the file, and a CI retry re-runs the whole file. The sign-off report
-  shows the skipped checks as `Not Executed`.
+  after a failure Playwright skips the rest of the file. The sign-off report shows the skipped checks as `Not Executed`.
+- **No retries.** As in the Cypress source, CI does not retry: a failure fails the run and reaches the flaky ledger,
+  which detects flakiness across runs. A passing retry would turn the run green and hide the failure.
 - **Imports instead of globals.** Selectors, `l10n`, `colours`, urls, user roles, and commands are imported by name, so
   ESLint's `no-undef` works and an editor resolves every name.
 - **Commands are exported functions** with the same `<owner>__<action>` names. They take `page` or `request` first.

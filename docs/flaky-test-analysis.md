@@ -101,8 +101,10 @@ Only the **first failure per spec file** is recorded — tests within a file run
 ones, and Playwright does not run the rest of the file after a failure. Each failure includes `file`, `context` (the
 `test.describe` titles), and `it` (the test title); the field names stay unchanged so older ledger lines still read.
 
-A test that failed and passed on its CI retry counts as passed here; Playwright's own HTML report marks it as `flaky`.
-In serial mode a retry re-runs the whole file.
+CI runs with no retries (`retries: 0` in `playwright.config.js`), so every failure fails the run and is recorded here;
+flakiness shows up across runs, not inside one. A retry that passed would end the run green and keep the failure out
+of the ledger. If you enable retries, Playwright marks a test that passed on retry as `flaky` and the collector counts
+it as passed.
 
 ## Retention
 
