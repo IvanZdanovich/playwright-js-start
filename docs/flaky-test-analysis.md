@@ -10,7 +10,7 @@ protected branches.
 ## How it works
 
 1. **Collect** (`scripts/collect-test-results.js`, CI-only) reads the Playwright JSON report (`reports/results.json`,
-   merged across shards) through `scripts/playwright-report-lib.js`, extracts stats and failures, and commits a new ledger line to the `test-results`
+   or a report merged from shards) through `scripts/playwright-report-lib.js`, extracts stats and failures, and commits a new ledger line to the `test-results`
    orphan branch using git plumbing (no working-tree changes)
 2. **Analyze** (`report:flaky`, local or CI) fetches `origin/test-results`, reads the ledger via
    `git show`, groups failures by test title, classifies each as flaky / consistent / rare, and writes
@@ -273,7 +273,7 @@ rate scope. The report has one title and these sections in order:
 
 ## CI integration
 
-`.github/workflows/playwright-tests.yml` collects results after every run, once the shard reports are merged:
+`.github/workflows/playwright-tests.yml` collects results after every run, in the `tests` job right after the tests:
 
 ```bash
 node scripts/collect-test-results.js --reports reports/results.json
@@ -323,7 +323,7 @@ the signal flaky-test detection depends on.
 
 ## Related
 
-- [Parallel execution](parallel-execution.md) — workers and shards that produce the merged JSON report
+- [Parallel execution](parallel-execution.md) — workers that produce the JSON report
 - [Coverage gap analysis](coverage-gap-analysis.md) — structural coverage analysis
 - [Sign-off report](signoff-report.md) — branded manual-testing checklist built from the same reports
 - [Pre-commit check](pre-commit-check.md) — quality gates

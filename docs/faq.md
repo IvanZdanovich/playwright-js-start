@@ -507,7 +507,7 @@ Speed comes from:
 - Preconditions created through API commands rather than the UI, wherever the application has an API.
 - One random value instead of loops over test data.
 - No BDD mapping layer.
-- Parallel runs: Playwright workers run spec files in parallel; `PARALLEL_STREAMS` sets the worker count, and CI splits the suite with `--shard`.
+- Parallel runs: Playwright workers run spec files in parallel; `PARALLEL_STREAMS` sets the worker count, and CI runs them in one container rather than splitting the suite with `--shard`.
 
 ## 15. Why avoid test management tools?
 

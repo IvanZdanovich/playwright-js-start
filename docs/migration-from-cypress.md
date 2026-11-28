@@ -49,7 +49,7 @@ cy.intercept + cy.wait('@a')            page.waitForResponse(...) started before
 Cypress.expose('baseUrl')               config/environments.js + use.baseURL
 defaultCommandTimeout etc.              use.actionTimeout / use.navigationTimeout / expect.timeout
 SPEC_PATTERN                            --project=integration-api | integration-ui | e2e-ui
-parallel runner script + Xvfb           workers + --shard + merge-reports
+parallel runner script + Xvfb           Playwright workers in one container (--shard only for large suites)
 mochawesome JSON                        json reporter (reports/results.json)
 screenshot renaming                     per-test test-results/ folders and report attachments
 mobile-viewports.json                   Playwright devices
