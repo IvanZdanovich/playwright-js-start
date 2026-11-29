@@ -54,6 +54,12 @@ const MAX_RUNS = (() => {
  * Run a git command via execFileSync, returning stdout. Returns null on failure.
  * Avoids shell-injection: args are passed as an array, never interpolated.
  */
+// GitHub workflow commands end at a newline and decode %-escapes, so a raw message could break the annotation or
+// inject another command. Escape the three characters GitHub documents for command data.
+function escapeWorkflowCommand(text) {
+  return String(text).replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A');
+}
+
 // stderr of the last failed git call, so a hard failure can name its real cause.
 let lastGitError = '';
 
@@ -335,7 +341,7 @@ function appendToLedger(newEntryLine, message) {
         console.warn(`  WARNING: failed to push ledger after ${PUSH_MAX_RETRIES} attempts: ${err.message}`);
         console.warn('  Results not recorded. Continuing without failing the build.');
         // Surface it on the run summary page too: a log line alone stays hidden behind a green job.
-        if (process.env.GITHUB_ACTIONS) console.log(`::warning title=Flaky ledger not updated::${err.message}`);
+        if (process.env.GITHUB_ACTIONS) console.log(`::warning title=Flaky ledger not updated::${escapeWorkflowCommand(err.message)}`);
       }
     } finally {
       if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile);
@@ -453,4 +459,4 @@ if (require.main === module) {
   main();
 }
 
-module.exports = { ciBranch, gitBranchFromRef, gitMeta, ciBuildId };
+module.exports = { ciBranch, gitBranchFromRef, gitMeta, ciBuildId, escapeWorkflowCommand };
