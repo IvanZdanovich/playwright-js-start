@@ -1,6 +1,6 @@
 {
   "name": "playwright-js-start",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Playwright testing framework starter built on the Constraints → Examples → Specs approach, with a playwright-js-start CLI",
   "repository": {
     "type": "git",
@@ -67,14 +67,14 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@playwright/test": "1.65.1",
+    "@playwright/test": "1.65.2",
     "@types/node": "^26.6.11",
-    "eslint": "^10.15.0",
-    "eslint-config-prettier": "^10.1.8",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
     "eslint-plugin-playwright": "^2.12.2",
     "eslint-plugin-prettier": "^5.5.7",
     "espree": "^11.2.0",
-    "globals": "^17.14.0",
-    "prettier": "^3.10.1"
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2"
   }
 }

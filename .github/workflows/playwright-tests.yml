@@ -93,7 +93,7 @@ jobs:
     runs-on: ubuntu-latest
     # One container runs the whole suite with Playwright workers: spec files run in parallel, tests inside a file in
     # order. The image tag must equal the @playwright/test version, as in the Dockerfile.
-    container: mcr.microsoft.com/playwright:v1.65.1-noble
+    container: mcr.microsoft.com/playwright:v1.65.2-noble
     env:
       CI: 'true'
       # ubuntu-latest has 4 vCPUs; one worker per CPU keeps browsers from starving each other.
