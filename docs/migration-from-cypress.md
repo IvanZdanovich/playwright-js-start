@@ -87,8 +87,10 @@ Each item was verified on the source `main` and fixed in the port. The guard kee
 
 ## Scaffolder
 
-`bin/playwright-start.js` is the port of `create-cypress-start` with its 41 tests (`node --test 'bin/__tests__/*.test.js'` in the template repository). The template
-URL variable is `PLAYWRIGHT_START_TEMPLATE_URL`, and the manifest file is `.playwright-start-manifest.json`.
+`bin/playwright-start.js` is the port of `create-cypress-start` with its tests (`node --test 'bin/__tests__/*.test.js'` in the template repository). The template
+URL variable is `PLAYWRIGHT_START_TEMPLATE_URL`, and the manifest file is `.playwright-start-manifest.json`. Unlike
+the source, Specific files mode has a Core Framework module, and the modules together own every template file, script,
+and dependency, so selecting all of them equals Full setup.
 
 ## Not ported
 

@@ -24,4 +24,5 @@ RUN npm ci
 COPY . .
 
 # Mount playwright/sensitive-data and reports/ at run time; the image carries no credentials.
-CMD ["npm", "run", "test:parallel"]
+# playwright.config.js reads PARALLEL_STREAMS as the worker count.
+CMD ["npm", "test"]

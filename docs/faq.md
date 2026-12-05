@@ -365,7 +365,7 @@ All tests in one file share browser state. Limiting a file to one page or compon
 - A clear state boundary, so another page's flow cannot leave state behind.
 - Failures that trace to one area of the application.
 - Changes to one page that do not break specs for unrelated pages.
-- Files that run in parallel without conflicts in `npm run test:parallel`.
+- Files that run in parallel without conflicts across Playwright workers.
 - Coverage that maps to the application structure.
 
 **Several pages in one test (avoid):**

@@ -11,13 +11,17 @@ Prerequisites: Node.js 24 or newer, npm, Git.
 ### Create a project with the CLI
 
 ```bash
-npx create-playwright-start my-project
+npx playwright-js-start my-project
 ```
 
 - **Full setup** clones the template, starts a fresh git history, seeds `dev-users.json` and `qa-users.json` from the
   example, and runs `npm install`.
-- **Specific files** copies only the modules you select (ESLint rules, docs, Claude skills, guidance check, GitHub
-  workflows, test reports, Docker) into an existing project and merges their scripts into `package.json`.
+- **Specific files** copies only the modules you select (core framework, ESLint rules, docs, Claude skills, guidance
+  check, GitHub workflows, test reports, Docker) into a new or existing folder. A module's prerequisites are added for
+  you: most need the core framework, unless the folder already has a `playwright/` suite. Scripts and dependencies are
+  merged into `package.json`, keeping any script name the project already uses; with the core framework, credentials
+  are seeded and the template's ignore rules are appended to `.gitignore`. Selecting every module equals Full setup.
+  Answers can be piped, for example `printf '2\ny\nn\n…' | npx playwright-js-start .`.
 - **Update** in an existing project applies the latest template, removes files the template dropped, and keeps your
   credentials and project data files. A `.playwright-start-manifest.json` file records what the template installed.
 
@@ -61,7 +65,7 @@ config/environments.js         # dev and qa targets
 playwright.config.js           # projects, workers, reporters, timeouts
 eslint-plugin-custom-rules/    # project ESLint rules and their tests
 scripts/                       # reports, l10n, colours, guidance check, git hooks
-bin/                           # create-playwright-start CLI and its tests
+bin/                           # playwright-js-start CLI and its tests
 bug-log/                       # logged product bugs referenced from specs
 docs/                          # feature and convention docs
 .claude/                       # Claude Code skills and path-scoped rules
@@ -87,7 +91,6 @@ docs/                          # feature and convention docs
 npm test                                   # all projects
 npm run test:api                           # integration API only
 npm run test:ui                            # integration UI and E2E
-npm run test:parallel                      # PARALLEL_STREAMS workers (default 3)
 npm run debug                              # Playwright UI mode
 npx playwright show-report reports/html    # open the last HTML report
 ```
@@ -98,7 +101,7 @@ Environment variables:
 - `LANGUAGE` — locale file code, default `en`.
 - `COLOUR_THEME` — theme file code, default `default`.
 - `BROWSER` — `chromium` (default), `chrome`, `edge`, `firefox`, or `webkit`.
-- `PARALLEL_STREAMS` — worker count.
+- `PARALLEL_STREAMS` — worker count; unset, Playwright uses half the CPU cores.
 
 ```bash
 TARGET_ENV=qa LANGUAGE=en BROWSER=firefox npm test

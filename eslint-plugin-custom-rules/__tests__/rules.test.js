@@ -2,8 +2,10 @@
  * One valid and at least one invalid case per custom rule, so every rule is seen failing ("red first").
  * Run: npm run test:rules
  */
+const fs = require('fs');
+const os = require('os');
 const path = require('path');
-const { describe, it } = require('node:test');
+const { describe, it, before, after } = require('node:test');
 const { RuleTester } = require('eslint');
 const plugin = require('../index.js');
 
@@ -14,7 +16,6 @@ RuleTester.itOnly = it.only;
 const ROOT = path.resolve(__dirname, '..', '..');
 const at = (relative) => path.join(ROOT, relative);
 const UI_SPEC = at('playwright/integration/ui/cart-page.ui.spec.js');
-const API_SPEC = at('playwright/integration/api/restful-booker.booking.api.spec.js');
 
 const tester = new RuleTester({ languageOptions: { ecmaVersion: 'latest', sourceType: 'module' } });
 // Spec rules run only on Playwright spec files, so a case without its own filename is linted as a UI spec.
@@ -112,38 +113,67 @@ run('verify-todos-have-links', {
   invalid: [{ code: '// TODO: fix later', errors: 1 }],
 });
 
-run('find-unused-examples', {
-  valid: [{ code: 'export const cartPage__examples = {\n  indicesOfProducts: [],\n};', filename: at('playwright/integration-examples/ui/cart-page.ui.examples.js') }],
-  invalid: [
-    {
-      code: 'export const cartPage__examples = {\n  neverReferencedAnywhere: 1,\n};',
-      output: 'export const cartPage__examples = {\n};',
-      filename: at('playwright/integration-examples/ui/cart-page.ui.examples.js'),
-      errors: 1,
-    },
-  ],
-});
+// These rules scan the project under the working directory. They run in a fixture project with its own specs and
+// app-structure files, so the tests hold after the sample specs are replaced or a project ships without them. The
+// fixture folder name contains "e2e" to prove a spec's type comes from its test folder, not from the absolute path.
+// App structure is built from the Then titles; a top-level Given describe contributes nothing.
+const BOOKING_SPEC = spec("  test.describe('RestfulBooker.Booking.Create.POST: When a booking is sent', () => {\n    test('RestfulBooker.Booking.Create.POST: Then return 200', async () => {});\n  });");
 
-run('find-unused-selectors', {
-  valid: [{ code: 'export const cartPage = {\n  title: \'[data-test="title"]\',\n};', filename: at('playwright/selectors/selectors.js') }],
-  invalid: [
-    {
-      code: "export const cartPage = {\n  title: '[data-test=\"title\"]',\n  neverReferencedAnywhere: '.x',\n};",
-      output: 'export const cartPage = {\n  title: \'[data-test="title"]\',\n};',
-      filename: at('playwright/selectors/selectors.js'),
-      errors: 1,
-    },
-  ],
+describe('rules that scan the project', () => {
+  const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'custom-rules-e2e-'));
+  const inFixture = (relative) => path.join(fixtureRoot, relative);
+  const originalCwd = process.cwd();
+
+  before(() => {
+    fs.mkdirSync(inFixture('playwright/integration/ui'), { recursive: true });
+    fs.writeFileSync(inFixture('playwright/integration/ui/cart-page.ui.spec.js'), 'use(cartPage__examples.indicesOfProducts, cartPage.title);\n');
+    fs.mkdirSync(inFixture('playwright/integration/api'), { recursive: true });
+    fs.writeFileSync(inFixture('playwright/integration/api/restful-booker.booking.api.spec.js'), BOOKING_SPEC);
+    fs.mkdirSync(inFixture('eslint-plugin-custom-rules/app-structure'), { recursive: true });
+    fs.writeFileSync(inFixture('eslint-plugin-custom-rules/app-structure/modules.json'), JSON.stringify({ RestfulBooker: { Booking: { Create: { POST: {} } } } }));
+    // The fixture's only UI spec has no titles, so a CartPage entry is stale.
+    fs.writeFileSync(inFixture('eslint-plugin-custom-rules/app-structure/components.json'), JSON.stringify({ CartPage: {} }));
+    process.chdir(fixtureRoot);
+  });
+
+  after(() => {
+    process.chdir(originalCwd);
+    fs.rmSync(fixtureRoot, { recursive: true, force: true });
+  });
+
+  run('find-unused-examples', {
+    valid: [{ code: 'export const cartPage__examples = {\n  indicesOfProducts: [],\n};', filename: inFixture('playwright/integration-examples/ui/cart-page.ui.examples.js') }],
+    invalid: [
+      {
+        code: 'export const cartPage__examples = {\n  neverReferencedAnywhere: 1,\n};',
+        output: 'export const cartPage__examples = {\n};',
+        filename: inFixture('playwright/integration-examples/ui/cart-page.ui.examples.js'),
+        errors: 1,
+      },
+    ],
+  });
+
+  run('find-unused-selectors', {
+    valid: [{ code: 'export const cartPage = {\n  title: \'[data-test="title"]\',\n};', filename: inFixture('playwright/selectors/selectors.js') }],
+    invalid: [
+      {
+        code: "export const cartPage = {\n  title: '[data-test=\"title\"]',\n  neverReferencedAnywhere: '.x',\n};",
+        output: 'export const cartPage = {\n  title: \'[data-test="title"]\',\n};',
+        filename: inFixture('playwright/selectors/selectors.js'),
+        errors: 1,
+      },
+    ],
+  });
+
+  run('verify-test-title-against-structure', {
+    valid: [{ code: BOOKING_SPEC, filename: inFixture('playwright/integration/api/restful-booker.booking.api.spec.js') }],
+    invalid: [{ code: spec(''), filename: inFixture('playwright/integration/ui/cart-page.ui.spec.js'), errors: 1 }],
+  });
 });
 
 run('verify-spec-file-paths', {
   valid: [{ code: 'export {};', filename: UI_SPEC }],
   invalid: [{ code: 'export {};', filename: at('playwright/integration/ui/cart-page.api.spec.js'), errors: 1 }],
-});
-
-run('verify-test-title-against-structure', {
-  valid: [{ code: "test.describe('RestfulBooker.Booking: Given no preconditions', () => {});", filename: API_SPEC }],
-  invalid: [],
 });
 
 run('enforce-single-describe', {

@@ -18,7 +18,6 @@ The largest spec file sets the lower bound of a run, so a very long spec is a ca
 ```bash
 npm test                              # Playwright picks the worker count (half the CPU cores)
 PARALLEL_STREAMS=4 npm test           # fixed worker count
-npm run test:parallel                 # PARALLEL_STREAMS workers, default 3
 npm run test:api                      # one project
 npx playwright test --project=e2e-ui  # any project
 ```

@@ -1,12 +1,13 @@
 {
   "name": "playwright-js-start",
   "version": "1.0.0",
-  "description": "Playwright testing framework starter built on the Constraints → Examples → Specs approach, with a create-playwright-start CLI",
+  "description": "Playwright testing framework starter built on the Constraints → Examples → Specs approach, with a playwright-js-start CLI",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/IvanZdanovich/playwright-js-start.git"
   },
   "bin": {
+    "playwright-js-start": "bin/playwright-start.js",
     "create-playwright-start": "bin/playwright-start.js"
   },
   "files": [
@@ -15,7 +16,6 @@
   "private": false,
   "scripts": {
     "test": "playwright test",
-    "test:parallel": "cross-env-shell playwright test --workers=${PARALLEL_STREAMS:-3}",
     "test:api": "playwright test --project=integration-api",
     "test:ui": "playwright test --project=integration-ui --project=e2e-ui",
     "test:rules": "node --test 'eslint-plugin-custom-rules/__tests__/*.test.js'",
@@ -69,13 +69,11 @@
     "@eslint/js": "^10.0.1",
     "@playwright/test": "1.65.1",
     "@types/node": "^26.6.11",
-    "cross-env": "^10.1.0",
     "eslint": "^10.15.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-playwright": "^2.12.2",
     "eslint-plugin-prettier": "^5.5.7",
     "espree": "^11.2.0",
-    "glob": "^14.0.6",
     "globals": "^17.14.0",
     "prettier": "^3.10.1"
   }
