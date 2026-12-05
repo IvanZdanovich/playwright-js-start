@@ -25,7 +25,9 @@ map a Cypress habit to its Playwright form, or to learn why a piece of the sourc
   specs keep the Cypress shape and each keyword names its Given/When/Then level. `custom/enforce-block-keywords`
   rewrites Playwright's spelling and a keyword at the wrong depth.
 - **Imports instead of globals.** Selectors, `l10n`, `colours`, urls, user roles, and commands are imported by name, so
-  ESLint's `no-undef` works and an editor resolves every name.
+  ESLint's `no-undef` works and an editor resolves every name. Specs take the keywords and shared helpers from one
+  `playwright/support/index.js` import; examples and constraints keep their own imports to show where values come
+  from.
 - **Commands are exported functions** with the same `<owner>__<action>` names. They take `page` or `request` first.
 - **Two fixtures only**, both worker-scoped, in `playwright/support/fixtures.js`: `apiRequest` and `apiToken(role)`.
   A fixture is used only for a resource with setup, teardown, or a per-worker cache.
@@ -39,7 +41,7 @@ map a Cypress habit to its Playwright form, or to learn why a piece of the sourc
 
 ```text
 describe(t, { testIsolation: false })   describe(t) + describe.configure({ mode: 'serial' }) + shared page
-context(t) / it(t) / it.skip(t)         unchanged, imported from playwright/support/fixtures.js
+context(t) / it(t) / it.skip(t)         unchanged, imported from playwright/support
 before / after                          unchanged (worker fixtures only: browser, apiRequest, apiToken)
 it(t, { req: {...} }, fn)               it(t, req({...}), fn)
 Cypress.Commands.add('a__b', fn)        export async function a__b(page, example) { ... }

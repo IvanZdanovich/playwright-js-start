@@ -1,11 +1,5 @@
-import { describe, context, it, before, after, expect } from '../../support/fixtures';
-import { req } from '../../support/req';
+import { describe, context, it, before, after, expect, req, l10n, colours, pages, userRoles, getUserDataByRole } from '../../support';
 import { loginPage, inventoryPage } from '../../selectors/selectors';
-import { l10n } from '../../support/l10n';
-import { colours } from '../../support/colours';
-import { pages } from '../../support/urls';
-import { userRoles } from '../../constants/user-roles';
-import { getUserDataByRole } from '../../support/users';
 import { headerComp__logOut } from '../../commands/ui/header-comp.ui.commands';
 import { loginPage__logIn } from '../../commands/ui/login-page.ui.commands';
 import { loginPage__examples as examples } from '../../integration-examples/ui/login-page.ui.examples';

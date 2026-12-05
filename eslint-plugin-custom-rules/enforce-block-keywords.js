@@ -3,13 +3,14 @@ const { callKind, calleePath, describeDepth, isSpecFile, KEYWORD_FOR_HOOK } = re
 /**
  * ESLint rule: enforce-block-keywords
  *
- * Specs name each requirement level by its keyword, exported from `playwright/support/fixtures.js`:
+ * Specs name each requirement level by its keyword, exported from `playwright/support/fixtures.js` and imported through
+ * `playwright/support/index.js`:
  * `describe` (Given) at the top of the file, `context` (When) inside it, `it` (Then), and `before` / `after` /
  * `beforeEach` / `afterEach` hooks. The keyword shows the level at a glance and matches the title.
  *
  * Reports Playwright's spelling (`test.describe`, `test(...)`, `test.beforeAll`, `test.describe.configure`) and a
  * keyword at the wrong depth (`describe` nested, `context` at the top). When the spec imports from
- * `support/fixtures`, the fix renames the call and adds the keyword to that import. A spec without that import, such
+ * `support` (or `support/fixtures`), the fix renames the call and adds the keyword to that import. A spec without that import, such
  * as one importing `@playwright/test` in a project that took only the lint rules, is reported but not changed, since
  * the keywords do not exist there. `test.use`, `test.step`, and `test.info` have no keyword and stay as they are.
  *
@@ -17,7 +18,8 @@ const { callKind, calleePath, describeDepth, isSpecFile, KEYWORD_FOR_HOOK } = re
  * bare `before` / `after` calls (it reads the hook name from `test.<hook>` only).
  */
 
-const FIXTURES_IMPORT = /(^|\/)support\/fixtures(\.js)?$/;
+/** `../../support` (the spec import), `../../support/index.js`, or `../../support/fixtures`. */
+const FIXTURES_IMPORT = /(^|\/)support(\/(index|fixtures)(\.js)?)?$/;
 
 /** The keyword a block call should start with. */
 function expectedKeyword(kind, depth) {
@@ -49,7 +51,7 @@ module.exports = {
     },
     schema: [],
     messages: {
-      useKeyword: "Use '{{expected}}' instead of '{{actual}}' (import it from playwright/support/fixtures).",
+      useKeyword: "Use '{{expected}}' instead of '{{actual}}' (import it from playwright/support).",
       duplicateHook: "Only one '{{hook}}' hook is allowed per block; merge them.",
     },
   },

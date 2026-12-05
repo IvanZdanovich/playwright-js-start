@@ -1,10 +1,5 @@
-import { describe, context, it, before, after, expect } from '../../support/fixtures';
-import { req } from '../../support/req';
+import { describe, context, it, before, after, expect, req, l10n, pages, userRoles, getUserDataByRole } from '../../support';
 import { inventoryPage, cartPage, headerComp, checkoutPage, checkoutOverviewPage, checkoutCompletePage } from '../../selectors/selectors';
-import { l10n } from '../../support/l10n';
-import { pages } from '../../support/urls';
-import { userRoles } from '../../constants/user-roles';
-import { getUserDataByRole } from '../../support/users';
 import { cartPage__validateProductDetails } from '../../commands/ui/cart-page.ui.commands';
 import { checkoutOverviewPage__validatePriceSummary } from '../../commands/ui/checkout-overview-page.ui.commands';
 import { checkoutPage__fillDeliveryInfo } from '../../commands/ui/checkout-page.ui.commands';

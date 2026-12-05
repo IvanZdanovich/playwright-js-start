@@ -4,7 +4,7 @@ Tests assert CSS colour values through the `colours` map imported from `playwrig
 Keys are flat and dot-namespaced, and the key string is the contract with the application.
 
 ```javascript
-import { colours } from '../../support/colours';
+import { colours } from '../../support'; // in a command: '../../support/colours'
 
 await expect(page.locator(loginPage.error)).toHaveCSS('background-color', colours['text.error']);
 ```

@@ -37,7 +37,7 @@ matched that rule's scope gate, such as `.spec.js`, `.api.commands.js`, `/comman
 - `enforce-block-keywords` — spec blocks use the keywords from `playwright/support/fixtures.js`: `describe` at the top,
   `context` nested, `it`, and `before` / `after` / `beforeEach` / `afterEach`. Fixes Playwright's spelling
   (`test.describe`, `test(...)`, `test.beforeAll`, `test.describe.configure`) and a keyword at the wrong depth, adding the keyword to
-  the spec's `support/fixtures` import. A spec without that import, such as one importing `@playwright/test` in a
+  the spec's `support` (or `support/fixtures`) import. A spec without that import, such as one importing `@playwright/test` in a
   project that took only the lint rules, gets a warning and no change. Also reports a second hook of one kind in a block, in place of
   `playwright/no-duplicate-hooks`, which counts bare `before` and `after` as one hook and is off.
 - `verify-test-title-pattern` — top `describe` titles match `Module.Sub: Given …`; `context` titles

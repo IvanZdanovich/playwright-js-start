@@ -31,7 +31,7 @@ This shape lets the report read as the states or lifecycle steps of the endpoint
 RUN_FILE_IN_SERIAL_MODE — Call `describe.configure({ mode: 'serial' })` first inside the top `describe`.
 Created IDs pass from one When to the next, so the tests must run in order in one worker. The cost: after a failure, the rest of the file is not executed.
 
-IMPORT_KEYWORDS_FROM_FIXTURES — Import `describe`, `context`, `it`, `before`, `after`, and `expect` from `playwright/support/fixtures.js`, not from `@playwright/test`.
+IMPORT_KEYWORDS_FROM_SUPPORT — Import `describe`, `context`, `it`, `before`, `after`, `expect`, `req`, and `userRoles` in one line from `playwright/support/index.js`, not from `@playwright/test`.
 Only those keywords provide the worker-scoped `apiRequest` client and the `apiToken(role)` function that hooks and tests need.
 
 SET_UP_IN_BEFORE_ALL — Set up in the top `before(async ({ apiRequest, apiToken }) => ...)` by getting a token, running cleanup, and creating API data.
@@ -103,7 +103,7 @@ Add comments only when they add behaviour meaning. A long body hides which outco
 # Validation
 
 STRUCTURE_CHECK — Verify the spec holds exactly one top `describe` and nests it, `context`, and `it`, with serial mode configured first.
-FIXTURE_CHECK — Confirm the keywords are imported from `playwright/support/fixtures.js` and every test takes `apiRequest` from its arguments.
+FIXTURE_CHECK — Confirm the keywords are imported from `playwright/support/index.js` and every test takes `apiRequest` from its arguments.
 SEGMENTATION_CHECK — Verify each `it` asserts exactly one outcome.
 TITLE_CHECK — Verify every title is unique, constraint-backed, and in Given/When/Then form.
 CLEANUP_CHECK — Confirm the top hooks both run cleanup by name prefix and the spec passes when run alone.

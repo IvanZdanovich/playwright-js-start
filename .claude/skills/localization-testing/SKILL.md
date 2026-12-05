@@ -30,7 +30,7 @@ Mixed spellings split one concept across several keys and defeat reuse.
 EDIT_LOCALE_FILES_ONLY — Edit strings only in the locale files `playwright/localization/{lang}-localization.json`, as flat `"dotted.key": "value"` entries.
 These hand-edited files are the source of truth. A string kept anywhere else is missed when the wording changes.
 
-IMPORT_L10N_FROM_SUPPORT — Import `l10n` from `playwright/support/l10n.js` in every spec and command that reads it.
+IMPORT_L10N_FROM_SUPPORT — Import `l10n` from `playwright/support/index.js` in a spec and from `playwright/support/l10n.js` in a command.
 The module loads the file selected by `LANGUAGE` when the worker starts and throws on a key that `en-localization.json` does not declare. There is no generated active map and no pretest step to forget.
 
 REGENERATE_TYPES_AFTER_CHANGE — Regenerate `playwright/support/l10n-keys.d.ts` with `npm run l10n:gen-types` after any add, remove, rename, or sync.

@@ -1,6 +1,4 @@
-import { describe, context, it, before, after, expect } from '../../support/fixtures';
-import { req } from '../../support/req';
-import { userRoles } from '../../constants/user-roles';
+import { describe, context, it, before, after, expect, req, userRoles } from '../../support';
 import {
   restfulBooker__getAuthToken__POST,
   restfulBooker__createBooking__POST,

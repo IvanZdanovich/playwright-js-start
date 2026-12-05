@@ -27,7 +27,7 @@ A dangling reference passes under one theme and breaks under another. The cost i
 EDIT_THEME_FILES_ONLY — Edit colours only in the theme files `playwright/colours/{theme}-theme-colours.json`, as flat `"dotted.key": "rgb(…)"` entries.
 These hand-edited files are the source of truth. A colour kept anywhere else is missed when the theme changes.
 
-IMPORT_COLOURS_FROM_SUPPORT — Import `colours` from `playwright/support/colours.js` in every spec and command that reads it.
+IMPORT_COLOURS_FROM_SUPPORT — Import `colours` from `playwright/support/index.js` in a spec and from `playwright/support/colours.js` in a command.
 The module loads the file selected by `COLOUR_THEME` when the worker starts and throws on a key that `default-theme-colours.json` does not declare. There is no generated active map and no pretest step to forget.
 
 REGENERATE_TYPES_AFTER_CHANGE — Regenerate `playwright/support/colours-keys.d.ts` with `npm run colours:gen-types` after any add, remove, rename, or sync.

@@ -186,7 +186,7 @@ run('enforce-single-describe', {
 
 // Spec source that imports from the template's fixtures. The path is a constant so the CLI's module import check does
 // not read these code samples as imports of this file.
-const FIXTURES = '../../support/fixtures';
+const FIXTURES = '../../support';
 const imported = (code) => `import { describe, context, it, before, after, test } from '${FIXTURES}';\n${code}`;
 
 run('enforce-block-keywords', {
@@ -215,6 +215,12 @@ run('enforce-block-keywords', {
       code: `import { test, expect } from '${FIXTURES}';\ntest.describe('A: Given a', () => {\n  test.beforeAll(async () => {});\n});`,
       output: `import { test, expect, describe } from '${FIXTURES}';\ndescribe('A: Given a', () => {\n  test.beforeAll(async () => {});\n});`,
       errors: 2,
+    },
+    // Importing support/fixtures directly works too.
+    {
+      code: `import { describe } from '${FIXTURES}/fixtures';\ndescribe('A: Given a', () => {\n  test('A.B.R: Then d', async () => {});\n});`,
+      output: `import { describe, it } from '${FIXTURES}/fixtures';\ndescribe('A: Given a', () => {\n  it('A.B.R: Then d', async () => {});\n});`,
+      errors: 1,
     },
     // Without the fixtures import (a project that took only the lint rules) the keywords do not exist: report only.
     { code: "import { test } from '@playwright/test';\ntest.describe('A: Given a', () => {});", output: null, errors: 1 },

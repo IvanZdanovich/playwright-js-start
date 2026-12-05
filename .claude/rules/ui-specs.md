@@ -75,7 +75,7 @@ Aliases make the asserted source harder to audit.
 SOURCE_ASSERTED_VALUES — Source boundaries from constraints, displayed data from named examples, UI text from `l10n`, and theme colours from `colours`.
 Inline literals are allowed only for attribute names, CSS property names, or structural states. An inline value drifts from its source and hides which rule it verifies.
 
-IMPORT_SHARED_DATA — Import selectors, `l10n`, `colours`, urls, user roles, and commands by name at the top of the spec.
+IMPORT_SHARED_DATA — Import the spec keywords, `expect`, `req`, `l10n`, `colours`, urls, users, and user roles in one line from `playwright/support/index.js`, then selectors, commands, and examples by name from their files.
 Imports let ESLint catch a misspelt name and let an editor jump to the source. Nothing in this framework is a global.
 
 LOCATE_WITH_SELECTOR_VARIABLES — Locate elements with `page.locator(cartPage.title)` from `playwright/selectors/selectors.js`, never with a literal CSS string.
