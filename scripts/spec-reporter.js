@@ -1,7 +1,7 @@
 /**
  * Mocha-style "spec" reporter for Playwright: each spec file prints as a tree, so every `describe` and `context`
  * title appears once, with its `it` results indented under it. Failures are numbered in the tree and listed in full
- * after the summary.
+ * after the summary, as the error message and its `at file:line:col` location (no source excerpt).
  *
  *   integration-ui › playwright/integration/ui/cart-page.ui.spec.js
  *     CartPage: Given STANDARD user on Cart page ...
@@ -182,7 +182,6 @@ class SpecReporter {
     for (const error of errors) {
       this.write();
       this.write(red(pad(error.message ?? error.value ?? 'Test failed')));
-      if (error.snippet) this.write(pad(error.snippet));
       if (error.location) this.write(grey(`     at ${this.location(error.location)}`));
     }
     const files = (result.attachments ?? []).filter((attachment) => attachment.path);

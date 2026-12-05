@@ -46,4 +46,5 @@ test('the summary counts each state and the failure is listed in full', () => {
   assert.match(details, /Cart\.R: Then the total is right:\n/);
   assert.match(details, /Expected: 3/);
   assert.match(details, /at scripts\/__tests__\/spec-reporter\/sample\.spec\.js:13:/);
+  assert.doesNotMatch(details, /> 13 \|/, 'the source excerpt is left out; the location points to the line');
 });
