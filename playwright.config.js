@@ -41,9 +41,8 @@ module.exports = defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
-    { name: 'setup', testMatch: /support\/auth\.setup\.js$/, use: browserUse },
     { name: 'integration-api', testMatch: /integration\/api\/.*\.api\.spec\.js$/ },
-    { name: 'integration-ui', testMatch: /integration\/ui\/.*\.ui\.spec\.js$/, dependencies: ['setup'], use: browserUse },
-    { name: 'e2e-ui', testMatch: /e2e\/ui\/.*\.ui\.spec\.js$/, dependencies: ['setup'], use: browserUse },
+    { name: 'integration-ui', testMatch: /integration\/ui\/.*\.ui\.spec\.js$/, use: browserUse },
+    { name: 'e2e-ui', testMatch: /e2e\/ui\/.*\.ui\.spec\.js$/, use: browserUse },
   ],
 });
