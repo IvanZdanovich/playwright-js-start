@@ -7,6 +7,8 @@ import customPlugin from './eslint-plugin-custom-rules/index.js';
 // Enable every custom rule registered in the plugin's index.js so the config can never drift out of sync with the
 // registered rule set. Rules default to 'error'; list only the exceptions here.
 const customRuleSeverityOverrides = {
+  // A warning, so a project that took only the lint rules and imports @playwright/test is told, not blocked.
+  'enforce-block-keywords': 'warn',
   'find-unused-examples': 'warn',
   'verify-req-config': 'warn',
 };

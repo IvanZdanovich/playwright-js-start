@@ -184,6 +184,11 @@ run('enforce-single-describe', {
   ],
 });
 
+// Spec source that imports from the template's fixtures. The path is a constant so the CLI's module import check does
+// not read these code samples as imports of this file.
+const FIXTURES = '../../support/fixtures';
+const imported = (code) => `import { describe, context, it, before, after, test } from '${FIXTURES}';\n${code}`;
+
 run('enforce-block-keywords', {
   valid: [
     {
@@ -195,16 +200,24 @@ run('enforce-block-keywords', {
     { code: spec("  test.use({ locale: 'en' });") },
   ],
   invalid: [
-    { code: "test.describe('A: Given a', () => {});", output: "describe('A: Given a', () => {});", errors: [{ messageId: 'useKeyword' }] },
-    { code: spec("  test.describe.configure({ mode: 'serial' });"), output: spec("  describe.configure({ mode: 'serial' });"), errors: 1 },
-    { code: spec('  test.beforeAll(async () => {});\n  test.afterAll(async () => {});'), output: spec('  before(async () => {});\n  after(async () => {});'), errors: 2 },
+    { code: imported("test.describe('A: Given a', () => {});"), output: imported("describe('A: Given a', () => {});"), errors: [{ messageId: 'useKeyword' }] },
+    { code: imported(spec("  test.describe.configure({ mode: 'serial' });")), output: imported(spec("  describe.configure({ mode: 'serial' });")), errors: 1 },
+    { code: imported(spec('  test.beforeAll(async () => {});\n  test.afterAll(async () => {});')), output: imported(spec('  before(async () => {});\n  after(async () => {});')), errors: 2 },
     {
-      code: spec("  test.describe.skip('A.B.R: When c', () => {\n    test('A.B.R: Then d', async () => {});\n    test.skip('A.B.R: Then e', async () => {});\n  });"),
-      output: spec("  context.skip('A.B.R: When c', () => {\n    it('A.B.R: Then d', async () => {});\n    it.skip('A.B.R: Then e', async () => {});\n  });"),
+      code: imported(spec("  test.describe.skip('A.B.R: When c', () => {\n    test('A.B.R: Then d', async () => {});\n    test.skip('A.B.R: Then e', async () => {});\n  });")),
+      output: imported(spec("  context.skip('A.B.R: When c', () => {\n    it('A.B.R: Then d', async () => {});\n    it.skip('A.B.R: Then e', async () => {});\n  });")),
       errors: 3,
     },
-    { code: spec("  describe('A.B.R: When c', () => {});"), output: spec("  context('A.B.R: When c', () => {});"), errors: 1 },
-    { code: "context('A: Given a', () => {});", output: "describe('A: Given a', () => {});", errors: 1 },
+    { code: imported(spec("  describe('A.B.R: When c', () => {});")), output: imported(spec("  context('A.B.R: When c', () => {});")), errors: 1 },
+    { code: imported("context('A: Given a', () => {});"), output: imported("describe('A: Given a', () => {});"), errors: 1 },
+    // A keyword missing from the fixtures import is added to it; the overlapping second fix waits for the next pass.
+    {
+      code: `import { test, expect } from '${FIXTURES}';\ntest.describe('A: Given a', () => {\n  test.beforeAll(async () => {});\n});`,
+      output: `import { test, expect, describe } from '${FIXTURES}';\ndescribe('A: Given a', () => {\n  test.beforeAll(async () => {});\n});`,
+      errors: 2,
+    },
+    // Without the fixtures import (a project that took only the lint rules) the keywords do not exist: report only.
+    { code: "import { test } from '@playwright/test';\ntest.describe('A: Given a', () => {});", output: null, errors: 1 },
     { code: spec('  before(async () => {});\n  before(async () => {});'), errors: [{ messageId: 'duplicateHook' }] },
   ],
 });

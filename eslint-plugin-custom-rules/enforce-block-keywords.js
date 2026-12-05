@@ -8,13 +8,16 @@ const { callKind, calleePath, describeDepth, isSpecFile, KEYWORD_FOR_HOOK } = re
  * `beforeEach` / `afterEach` hooks. The keyword shows the level at a glance and matches the title.
  *
  * Reports Playwright's spelling (`test.describe`, `test(...)`, `test.beforeAll`, `test.describe.configure`) and a
- * keyword at the wrong depth (`describe` nested, `context` at the top), and fixes both. The fix renames the call;
- * import the keyword from `fixtures.js` (`no-undef` reports a missing import). `test.use`, `test.step`, and
- * `test.info` have no keyword and stay as they are.
+ * keyword at the wrong depth (`describe` nested, `context` at the top). When the spec imports from
+ * `support/fixtures`, the fix renames the call and adds the keyword to that import. A spec without that import, such
+ * as one importing `@playwright/test` in a project that took only the lint rules, is reported but not changed, since
+ * the keywords do not exist there. `test.use`, `test.step`, and `test.info` have no keyword and stay as they are.
  *
  * Also reports a second hook of the same kind in one block, which `playwright/no-duplicate-hooks` cannot do for
  * bare `before` / `after` calls (it reads the hook name from `test.<hook>` only).
  */
+
+const FIXTURES_IMPORT = /(^|\/)support\/fixtures(\.js)?$/;
 
 /** The keyword a block call should start with. */
 function expectedKeyword(kind, depth) {
@@ -64,15 +67,24 @@ module.exports = {
       seen.add(kind.modifier);
     };
 
-    /** Replaces the first `count` links of the callee (e.g. `test.describe`) with `expected`. */
+    const fixturesImport = sourceCode.ast.body.find((statement) => statement.type === 'ImportDeclaration' && FIXTURES_IMPORT.test(statement.source.value));
+    const importedNames = new Set((fixturesImport?.specifiers ?? []).filter((specifier) => specifier.type === 'ImportSpecifier').map((specifier) => specifier.local.name));
+
+    /**
+     * Replaces the first `count` links of the callee (e.g. `test.describe`) with `expected`. The first report of a
+     * keyword missing from the fixtures import also adds it there; ESLint applies the overlapping fixes in later passes.
+     */
     const report = (node, count, expected) => {
       const chain = calleeChain(node.callee);
       const replaced = chain[count - 1];
+      const lastSpecifier = fixturesImport?.specifiers.at(-1);
+      const addImport = !importedNames.has(expected);
+      importedNames.add(expected);
       context.report({
         node: node.callee,
         messageId: 'useKeyword',
         data: { expected, actual: sourceCode.getText(replaced) },
-        fix: (fixer) => fixer.replaceText(replaced, expected),
+        fix: lastSpecifier ? (fixer) => [fixer.replaceText(replaced, expected), ...(addImport ? [fixer.insertTextAfter(lastSpecifier, `, ${expected}`)] : [])] : null,
       });
     };
 

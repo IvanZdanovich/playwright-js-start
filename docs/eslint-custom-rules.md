@@ -9,7 +9,7 @@ data-loop bans, and dead-code detection.
 - **Implementations:** `eslint-plugin-custom-rules/<rule-name>.js`
 - **Plugin export:** `eslint-plugin-custom-rules/index.js`
 - **Registration:** `eslint.config.mjs`, under the `custom/` namespace. Every registered rule is enabled automatically
-  as `error`, except `find-unused-examples` and `verify-req-config`, which are `warn`
+  as `error`, except `enforce-block-keywords`, `find-unused-examples`, and `verify-req-config`, which are `warn`
 - **Block classification:** `eslint-plugin-custom-rules/_test-blocks.js` — `describe` (top level) is Given, `context` is When,
   `it` is Then. The coverage and sign-off scripts use the same helper
 - **Tests:** `eslint-plugin-custom-rules/__tests__/rules.test.js` (`npm run test:rules`) — every rule has a case that
@@ -36,8 +36,9 @@ matched that rule's scope gate, such as `.spec.js`, `.api.commands.js`, `/comman
   (Then) sits inside a `context` (When). A second scenario goes to its own spec file.
 - `enforce-block-keywords` — spec blocks use the keywords from `playwright/support/fixtures.js`: `describe` at the top,
   `context` nested, `it`, and `before` / `after` / `beforeEach` / `afterEach`. Fixes Playwright's spelling
-  (`test.describe`, `test(...)`, `test.beforeAll`, `test.describe.configure`) and a keyword at the wrong depth; the
-  import is yours to add. Also reports a second hook of one kind in a block, in place of
+  (`test.describe`, `test(...)`, `test.beforeAll`, `test.describe.configure`) and a keyword at the wrong depth, adding the keyword to
+  the spec's `support/fixtures` import. A spec without that import, such as one importing `@playwright/test` in a
+  project that took only the lint rules, gets a warning and no change. Also reports a second hook of one kind in a block, in place of
   `playwright/no-duplicate-hooks`, which counts bare `before` and `after` as one hook and is off.
 - `verify-test-title-pattern` — top `describe` titles match `Module.Sub: Given …`; `context` titles
   match `Module.Sub.ROLE: When …`; `it` titles match `Module.Sub.ROLE: Then …`. Descriptions are 1-200 characters
