@@ -56,7 +56,7 @@ from structural custom rules and need source edits.
 
 - `custom/verify-test-title-against-structure` usually resolves with `npm run lint`, which runs with `--fix` and updates
   `eslint-plugin-custom-rules/app-structure/{components,modules,workflows}.json` from current titles.
-- `custom/verify-test-title-pattern` resolves by renaming the flagged `test.describe` or `test` title to the
+- `custom/verify-test-title-pattern` resolves by renaming the flagged `describe`, `context`, or `it` title to the
   expected Given/When/Then form.
 - `custom/verify-spec-file-paths` resolves by renaming or moving the flagged file so it matches its folder, or by
   renaming a work-in-progress spec to `*.spec.skip.js`.

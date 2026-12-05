@@ -10,7 +10,7 @@ When entries conflict or none applies, choose the option that keeps one owner pe
 
 # Reasoning Principles
 
-TREAT_SPEC_AS_REQUIREMENT — Treat the titles of the top `test.describe` (Given), the nested `test.describe` (When), and each `test` (Then) as the requirement of record.
+TREAT_SPEC_AS_REQUIREMENT — Treat the titles of the top `describe` (Given), the `context` (When), and each `it` (Then) as the requirement of record.
 No separate requirement document or mapping matrix exists, so a vague title leaves the requirement vague. The cost is title wording that must state a business outcome, not mechanics.
 
 KEEP_ONE_OWNER_PER_VALUE — Keep each boundary value in a constraint, each named test-data instance in an example, and each requirement in a spec.
@@ -28,7 +28,7 @@ Cross-spec imports couple unrelated files and break isolation. The cost is a spe
 COMPOSE_CASES_IN_EXAMPLES — Compose every case and every request in the examples file, and let the spec reference instances without rebuilding them.
 Setup and assertion data drift apart in specs that rebuild them. The cost is an example edit for every new case.
 
-MAP_INSTANCE_TO_WHEN — Map each named example instance to one nested `test.describe` (When) block.
+MAP_INSTANCE_TO_WHEN — Map each named example instance to one `context` (When) block.
 The tested case and the stated requirement then always agree. The cost is a When block per case, even for small cases.
 
 KEEP_MODULE_DATA_WITH_MODULE — Keep each module's constraints and examples with that module, and let a multi-module spec import from all of them.

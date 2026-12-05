@@ -6,7 +6,7 @@ no display server, no output buffering.
 ## How the suite splits
 
 - **Spec files run in parallel**, one file per worker at a time.
-- **Tests inside one file run in order** in one worker. Every spec declares `test.describe.configure({ mode: 'serial' })`,
+- **Tests inside one file run in order** in one worker. Every spec declares `describe.configure({ mode: 'serial' })`,
   because each When builds on the state the previous one left. `fullyParallel: false` in `playwright.config.js`
   keeps it that way.
 - **Projects split by test type**: `integration-api`, `integration-ui`, `e2e-ui`. Each has its own `testMatch`.

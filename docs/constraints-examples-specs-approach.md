@@ -6,7 +6,7 @@ end.
 
 ## Core idea
 
-**The spec IS the requirement.** Test titles (top `test.describe` / nested `test.describe` / `test`) form the complete Given/When/Then
+**The spec IS the requirement.** Test titles (top `describe` / `context` / `it`) form the complete Given/When/Then
 requirement statement. There are no separate requirement documents and no mapping matrices — the executable test is the
 requirement of record.
 
@@ -96,9 +96,9 @@ import { booking__examples as examples } from '../../integration-examples/api/re
 import { HTTP_STATUS } from '../../constants/api/common.api.constraints';
 import { PRICE } from '../../constants/api/rb.booking.api.constraints';
 
-test.describe('RestfulBooker.Booking: Given no preconditions', () => {
-  test.describe('RestfulBooker.Booking.Create.POST: When booking with minimal price is provided', () => {
-    test('RestfulBooker.Booking.Create.POST: Then return 200 status code and booking is created with minimal price', async ({ apiRequest }) => {
+describe('RestfulBooker.Booking: Given no preconditions', () => {
+  context('RestfulBooker.Booking.Create.POST: When booking with minimal price is provided', () => {
+    it('RestfulBooker.Booking.Create.POST: Then return 200 status code and booking is created with minimal price', async ({ apiRequest }) => {
       const response = await restfulBooker__createBooking__POST(apiRequest, examples.createRequests.minimalPrice);
       expect(response.status).toBe(HTTP_STATUS.OK);
       expect(response.body.booking.totalprice).toBe(PRICE.MIN);
@@ -115,8 +115,8 @@ PRICE.MIN = 1                                    ← constraint
     → assertion expect(…).toBe(PRICE.MIN)       ← spec
 ```
 
-Each named example instance maps to one nested `test.describe` block, so the case tested and the requirement stated agree. An
-optional `req({ ... })` argument on a `test` or `test.describe` adds requirement metadata: priority `p`,
+Each named example instance maps to one `context` block, so the case tested and the requirement stated agree. An
+optional `req({ ... })` argument on an `it`, `context`, or `describe` adds requirement metadata: priority `p`,
 `preconditions`, ticket `refs`, `bugs`, and a `note`. The `verify-req-config` rule validates its shape; see
 [Custom ESLint Rules](eslint-custom-rules.md).
 

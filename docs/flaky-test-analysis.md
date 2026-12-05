@@ -99,7 +99,7 @@ One JSON object per line, one line per CI run:
 
 Only the **first failure per spec file** is recorded — tests within a file run in serial mode and depend on previous
 ones, and Playwright does not run the rest of the file after a failure. Each failure includes `file`, `context` (the
-`test.describe` titles), and `it` (the test title); the field names stay unchanged so older ledger lines still read.
+`describe` and `context` titles), and `it` (the test title); the field names stay unchanged so older ledger lines still read.
 
 CI runs with no retries (`retries: 0` in `playwright.config.js`), so every failure fails the run and is recorded here;
 flakiness shows up across runs, not inside one. A retry that passed would end the run green and keep the failure out

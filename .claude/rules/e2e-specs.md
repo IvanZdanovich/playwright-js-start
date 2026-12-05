@@ -11,7 +11,7 @@ Page-level checks belong in integration UI specs. Mixing them hides which journe
 REUSE_ENTITIES_ACROSS_STEPS — Reuse entities created in earlier steps across create, modify, verify, and complete.
 Otherwise the test exercises isolated actions rather than the journey. The cost is that a failed step blocks the later ones.
 
-ORDER_STEPS_BY_JOURNEY — Order the nested `test.describe` blocks the way a real user lives the workflow, with explicit state for each step.
+ORDER_STEPS_BY_JOURNEY — Order the `context` blocks the way a real user lives the workflow, with explicit state for each step.
 Convenience ordering stops the spec from documenting the requirement.
 
 MATCH_ASSERTIONS_TO_TITLE — Match the title, example, action, and assertion to one verified business outcome.
@@ -31,17 +31,17 @@ constraints   playwright/constants/{api,ui}/*.{api,ui}.constraints.js
 registry      eslint-plugin-custom-rules/app-structure/workflows.json
 ```
 
-NEST_DESCRIBE_PER_STEP — Nest exactly one top `test.describe` (Given) per file, then one nested `test.describe` per workflow step (When), then `test` blocks (Then).
-This shape lets the report read as the steps of the journey. A second top-level `test.describe` is a second scenario: give it its own spec file. `custom/enforce-single-describe` reports it, and a `test` outside a nested `test.describe`.
+NEST_DESCRIBE_PER_STEP — Nest exactly one top `describe` (Given) per file, then one `context` per workflow step (When), then `it` blocks (Then).
+This shape lets the report read as the steps of the journey. A second top-level `describe` is a second scenario: give it its own spec file. `custom/enforce-single-describe` reports it, and an `it` outside a `context`.
 
-RUN_FILE_IN_SERIAL_MODE — Call `test.describe.configure({ mode: 'serial' })` first inside the top `test.describe`.
+RUN_FILE_IN_SERIAL_MODE — Call `describe.configure({ mode: 'serial' })` first inside the top `describe`.
 Each step hands its state to the next, so the steps must run in order in one worker. A failed step stops the later ones, which is the true outcome of a broken journey.
 
-SHARE_ONE_PAGE_PER_FILE — Declare `let page;`, create it in the top `test.beforeAll` from `browser.newPage()`, and close it in the top `test.afterAll`.
+SHARE_ONE_PAGE_PER_FILE — Declare `let page;`, create it in the top `before` from `browser.newPage()`, and close it in the top `after`.
 The built-in `page` fixture is new for every test, so it cannot carry the session and cart from one step to the next.
 
-SET_UP_IN_BEFORE_ALL — Set up in the top `test.beforeAll`: read users, run cleanup, create API data, open the page, and log in.
-Each step's `test.beforeAll` performs the step's action. Setup inside `test` bodies hides preconditions among outcomes.
+SET_UP_IN_BEFORE_ALL — Set up in the top `before`: read users, run cleanup, create API data, open the page, and log in.
+Each step's `before` performs the step's action. Setup inside `it` bodies hides preconditions among outcomes.
 
 FORMAT_TITLES_AS_GIVEN_WHEN_THEN — Format titles in the three Given, When, and Then forms below.
 A fixed form lets a reader find the precondition, step, and outcome without reading the code.
@@ -62,7 +62,7 @@ RECORD_FACTS_IN_REQ — Record requirement facts with `req({ p, preconditions, r
 Inline `// P1`, `// TODO`, or Jira comments are invisible to the lint rule and the reports.
 
 PLACE_REQ_ON_NEAREST_BLOCK — Place `req()` on the smallest block it is true for, and leave parent metadata off its children.
-Use `test` for one outcome, a step `test.describe` for one step, and the top `test.describe` for the whole journey.
+Use `it` for one outcome, a step `context` for one step, and the top `describe` for the whole journey.
 
 CLEAN_UP_BY_PREFIX — Clean up through the API in the top hooks, or reset the app state where it has no API, as `headerComp__resetAppState` does.
 Leftovers from crashed or earlier runs can make later specs pass falsely or fail at random.
@@ -94,16 +94,16 @@ One-off `click()`, `fill()`, and simple assertions stay inline. The cost is a co
 WAIT_ON_RESPONSE_OR_STATE — Wait for page data with `page.waitForResponse()` or a retrying matcher, never with `page.waitForTimeout()`.
 A journey adds up every fixed wait, and each one is too short on a slow environment.
 
-KEEP_TEST_BODIES_SHORT — Keep each `test` body near five lines, with one verified outcome.
+KEEP_TEST_BODIES_SHORT — Keep each `it` body near five lines, with one verified outcome.
 A long body hides which outcome failed.
 
 # Validation
 
 WORKFLOW_SCOPE_CHECK — Confirm the spec spans several user steps or pages and reuses workflow state, or move it to `playwright/integration/ui/`.
-STRUCTURE_CHECK — Verify the spec holds exactly one top `test.describe` and nests it, one nested `test.describe` per step, and `test`, with serial mode configured first.
-SHARED_PAGE_CHECK — Confirm the page is created in the top `test.beforeAll` and closed in the top `test.afterAll`.
+STRUCTURE_CHECK — Verify the spec holds exactly one top `describe` and nests it, one `context` per step, and `it`, with serial mode configured first.
+SHARED_PAGE_CHECK — Confirm the page is created in the top `before` and closed in the top `after`.
 FLOW_CHECK — Confirm the steps follow the business order of the user journey.
-SEGMENTATION_CHECK — Verify each `test` asserts exactly one outcome.
+SEGMENTATION_CHECK — Verify each `it` asserts exactly one outcome.
 TITLE_CHECK — Confirm every title is unique, flow-prefixed, and in Given/When/Then form.
 CLEANUP_CHECK — Confirm the top hooks clean up or reset state and the spec passes when run alone.
 ALIGNMENT_CHECK — Verify every assertion reads the same example instance or command result that the setup used.

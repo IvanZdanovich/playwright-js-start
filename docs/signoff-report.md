@@ -9,17 +9,17 @@ The report is optional; in CI it is only built when the `generate_signoff_report
 ## How it works
 
 1. **Static parse** — every `playwright/**/*.spec.js` is parsed with espree, using the same block classification as
-   the lint rules and [coverage gap analysis](coverage-gap-analysis.md). Each `test.describe` and `test` contributes its
-   title path, its `.skip` / `.fixme` state (inherited by children; a `test` without a body counts as skipped) and its
+   the lint rules and [coverage gap analysis](coverage-gap-analysis.md). Each `describe`, `context`, and `it` contributes its
+   title path, its `.skip` / `.fixme` state (inherited by children; an `it` without a body counts as skipped) and its
    `req({ ... })` argument (inline, or a `const` bound to a `req()` call).
 2. **Runtime results** — the Playwright JSON report at `reports/results.json` (override with `--reports`, a file or a
    folder of JSON reports, such as reports merged from shards).
-3. **Join** — static checks and runtime tests are matched on spec file + `test.describe` titles + test title. A runtime
+3. **Join** — static checks and runtime tests are matched on spec file + `describe` and `context` titles + test title. A runtime
    `passed` / `failed` / `skipped` state wins. A test with no result (a serial spec stopped by an earlier failure, or
    a failed hook) is shown as `Not Executed`, with the reason on hover. Template-literal titles (`${...}`) match the runtime
    title they evaluate to; a runtime test that matches no static check, or more than one, is listed on its own.
    A check's `refs`, `bugs` and `preconditions` are combined with those of its enclosing blocks; other `req` fields of
-   an inner block override the outer ones. A `test.describe` block's own `req()` is shown on its heading.
+   an inner block override the outer ones. A `describe` or `context` block's own `req()` is shown on its heading.
 4. **Scope** — when reports exist, only the executed spec files are included; with no reports every spec is listed as
    a blank checklist.
 5. **Metadata** — branch, commit and build come from the CI variables used by `collect-test-results.js` (Azure DevOps,
@@ -39,7 +39,7 @@ The report is optional; in CI it is only built when the `generate_signoff_report
   `req()` refs and bugs (merged from enclosing blocks) and timestamp. Screenshots are the PNG attachments Playwright
   records on the failed test (`screenshot: 'only-on-failure'`), inlined from `test-results/`.
 - **Specification Details** — per spec, a console-like check list with a pill per check with its automated result
-  (`Passed`, `Failed`, `Skipped`, `Not Executed`; hover `Not Executed` for why). Each `test.describe` title appears once as an indented heading over its checks. Every
+  (`Passed`, `Failed`, `Skipped`, `Not Executed`; hover `Not Executed` for why). Each `describe` and `context` title appears once as an indented heading over its checks. Every
   failed, skipped or not executed check has a manual result box (blank = not checked, green tick = passed, red cross = failed), followed by a notes field and a sign-off block (tested by, date,
   signature).
 

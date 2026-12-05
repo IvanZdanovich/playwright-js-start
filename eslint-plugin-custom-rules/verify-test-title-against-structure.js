@@ -154,8 +154,8 @@ function addPathToStructure(structure, pathStr) {
  */
 function extractTitlesFromFile(content) {
   const titles = [];
-  // test(...), test.skip/only/fixme/fail(...), test.describe(...), test.describe.skip/only/fixme(...)
-  const blockPattern = /\btest(?:\.describe)?(?:\.(?:skip|only|fixme|fail))?\s*\(\s*(['"`])((?:(?!\1)[^\\]|\\.)*)\1/g;
+  // describe/context/it(...) and their .skip/only/fixme/fail(...) forms; Playwright's test(...) and test.describe(...) too
+  const blockPattern = /(?<![.\w])(?:describe|context|it|test(?:\.describe)?)(?:\.(?:skip|only|fixme|fail))?\s*\(\s*(['"`])((?:(?!\1)[^\\]|\\.)*)\1/g;
   let match;
   while ((match = blockPattern.exec(content)) !== null) {
     const title = match[2];

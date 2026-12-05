@@ -10,8 +10,8 @@ data-loop bans, and dead-code detection.
 - **Plugin export:** `eslint-plugin-custom-rules/index.js`
 - **Registration:** `eslint.config.mjs`, under the `custom/` namespace. Every registered rule is enabled automatically
   as `error`, except `find-unused-examples` and `verify-req-config`, which are `warn`
-- **Block classification:** `eslint-plugin-custom-rules/_test-blocks.js` — the top `test.describe` is Given, a nested
-  `test.describe` is When, `test` is Then. The coverage and sign-off scripts use the same helper
+- **Block classification:** `eslint-plugin-custom-rules/_test-blocks.js` — `describe` (top level) is Given, `context` is When,
+  `it` is Then. The coverage and sign-off scripts use the same helper
 - **Tests:** `eslint-plugin-custom-rules/__tests__/rules.test.js` (`npm run test:rules`) — every rule has a case that
   must fail
 - **Structure data:** `eslint-plugin-custom-rules/app-structure/{modules,components,workflows}.json`
@@ -32,23 +32,28 @@ matched that rule's scope gate, such as `.spec.js`, `.api.commands.js`, `/comman
 
 **Titles and structure**
 
-- `enforce-single-describe` — a spec file holds exactly one top-level `test.describe` (Given), and every `test`
-  (Then) sits inside a nested `test.describe` (When). A second scenario goes to its own spec file.
-- `verify-test-title-pattern` — top `test.describe` titles match `Module.Sub: Given …`; nested `test.describe` titles
-  match `Module.Sub.ROLE: When …`; `test` titles match `Module.Sub.ROLE: Then …`. Descriptions are 1-200 characters
+- `enforce-single-describe` — a spec file holds exactly one top-level `describe` (Given), and every `it`
+  (Then) sits inside a `context` (When). A second scenario goes to its own spec file.
+- `enforce-block-keywords` — spec blocks use the keywords from `playwright/support/fixtures.js`: `describe` at the top,
+  `context` nested, `it`, and `before` / `after` / `beforeEach` / `afterEach`. Fixes Playwright's spelling
+  (`test.describe`, `test(...)`, `test.beforeAll`, `test.describe.configure`) and a keyword at the wrong depth; the
+  import is yours to add. Also reports a second hook of one kind in a block, in place of
+  `playwright/no-duplicate-hooks`, which counts bare `before` and `after` as one hook and is off.
+- `verify-test-title-pattern` — top `describe` titles match `Module.Sub: Given …`; `context` titles
+  match `Module.Sub.ROLE: When …`; `it` titles match `Module.Sub.ROLE: Then …`. Descriptions are 1-200 characters
   with no trailing space. `STATE:`-prefixed nested blocks are exempt.
-- `verify-test-title-without-forbidden-symbols` — top and nested `test.describe` titles have no leading/trailing
+- `verify-test-title-without-forbidden-symbols` — `describe` and `context` titles have no leading/trailing
   whitespace and none of `! @ # $ % ^ & * ( ) + = { } [ ] | \ ; " ' < > ? /`.
-- `prevent-duplicated-titles` — every top and nested `test.describe` title, including `.skip` and `.only`, is unique
+- `prevent-duplicated-titles` — every `describe` and `context` title, including `.skip` and `.only`, is unique
   within the linted file. (The Cypress source docs called this suite-wide; the rule has always been per file.)
 - `standardize-test-titles` — title terms normalize to canonical common, UI, and API vocabulary. The mapping arrays in
   `eslint-plugin-custom-rules/standardize-test-titles.js` are the wording glossary. This rule is fixable.
-- `enforce-spec-blank-lines` — inside `test.describe` bodies, consecutive `test`/hook blocks have no blank line between
-  them, and each nested `test.describe` has exactly one blank line before it. `playwright/consistent-spacing-between-blocks`
+- `enforce-spec-blank-lines` — inside `describe` and `context` bodies, consecutive `it`/hook blocks have no blank line between
+  them, and each `context` has exactly one blank line before it. `playwright/consistent-spacing-between-blocks`
   is turned off because it demands the opposite. Non-test statements reset the tracker.
   This rule is fixable.
-- `do-not-allow-empty-blocks` — `test` and nested `test.describe` bodies contain real statements, not only a title or
-  comment. `test.skip` and `test.fixme` placeholders and `STATE:`-prefixed nested blocks may be empty.
+- `do-not-allow-empty-blocks` — `it` and `context` bodies contain real statements, not only a title or
+  comment. `it.skip` and `it.fixme` placeholders and `STATE:`-prefixed nested blocks may be empty.
 - `verify-test-title-against-structure` — the dotted title prefix exists in the matching
   `eslint-plugin-custom-rules/app-structure/{modules,components,workflows}.json` file. `--fix` regenerates those files
   from current titles with additive, PascalCase-only, sorted entries.
@@ -60,7 +65,7 @@ matched that rule's scope gate, such as `.spec.js`, `.api.commands.js`, `/comman
   `DELETE`.
 - `verify-ui-command-naming` — in `playwright/commands/ui/*.ui.commands.js`, every exported function name has exactly
   two camelCase parts: `<page>__<action>`.
-- `verify-req-config` — validates the object passed to `req()` as the second argument of a `test` or `test.describe`,
+- `verify-req-config` — validates the object passed to `req()` as the second argument of an `it`, `context`, or `describe`,
   and reports a Cypress-style `{ req: {...} }` details object, which Playwright would silently ignore.
 
 **`req()` metadata schema**
@@ -78,7 +83,7 @@ skills define what belongs in each field.
 
 **Data and examples**
 
-- `prevent-examples-loops` — inside `test.describe` and `test` blocks, no `.forEach`, `for...of`, or `for...in` over
+- `prevent-examples-loops` — inside `describe`, `context`, and `it` blocks, no `.forEach`, `for...of`, or `for...in` over
   data-shaped operands such as names matching `testData`, `invalid`, `valid`, `Array`, `items`, `values`, or `data`.
   Hooks are excluded. Pick one randomized value in the examples file instead of looping in the spec.
 - `find-unused-examples` — flags first-level exported instances unused by any spec or command, with import aliases
@@ -92,7 +97,7 @@ skills define what belongs in each field.
 **Guardrails**
 
 - `verify-todos-have-links` — `TODO`, `FIXME`, `ToDo`, and `FixMe` comments include a bug-tracker URL containing a
-  `/browse/PROJ-123`-style key. Matching is case-sensitive, so Playwright's `test.fixme` is not a marker. In spec
+  `/browse/PROJ-123`-style key. Matching is case-sensitive, so `it.fixme` is not a marker. In spec
   files, prefer `req({ bugs })` over inline TODOs.
 - `verify-spec-file-paths` — every file under `playwright/integration/` and `playwright/e2e/` matches its folder:
   `playwright/integration/api/**/*.api.spec.js`, `playwright/integration/ui/**/*.ui.spec.js`, or
@@ -118,7 +123,7 @@ reservedForFutureUse: '[data-test="future-element"]';
 - `eslint.config.mjs` enables it as `error`; add an override there only for a different severity.
 - Keep the rule description on this page aligned with the implemented scope gate, exemptions, and fixability.
 - Describe a rule as fixable only when its source provides a fixer. Current fixable custom rules are
-  `enforce-spec-blank-lines`, `standardize-test-titles`, `verify-test-title-against-structure`, `find-unused-examples`,
+  `enforce-block-keywords`, `enforce-spec-blank-lines`, `standardize-test-titles`, `verify-test-title-against-structure`, `find-unused-examples`,
   and `find-unused-selectors`.
 
 ## Related

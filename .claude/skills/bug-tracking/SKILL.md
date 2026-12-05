@@ -69,13 +69,13 @@ low       cosmetic issue, minor inconvenience, or edge case
 MOVE_STATUS_FORWARD — Move `status` only forward: `open` (logged, pending review) → `resolved` (fixed in code) → `closed` (verified and test updated).
 A backward move hides whether a fix was ever verified.
 
-PLACE_BUGS_ON_NEAREST_BLOCK — Place `req({ bugs })` on the affected `test`, or on the nearest shared `test.describe` when the bug affects every block in it.
-Repeated on each `test`, the link scatters, and placed too high, it links passing blocks to the bug. The cost is choosing a scope for each bug.
+PLACE_BUGS_ON_NEAREST_BLOCK — Place `req({ bugs })` on the affected `it`, or on the nearest shared `context` or `describe` when the bug affects every block in it.
+Repeated on each `it`, the link scatters, and placed too high, it links passing blocks to the bug. The cost is choosing a scope for each bug.
 
 ASSERT_ERROR_STATUS_EXPLICITLY — Assert the expected error status first on a request that expects an error response.
 Playwright never throws on a 4xx or 5xx response, so without the status line a wrong error body can still pass the field checks.
 
-SKIP_BLOCKED_EXPECTATION — Skip an expectation that cannot pass yet with `test.skip(title, req({ bugs }), ...)`, rather than a failing or deleted block.
+SKIP_BLOCKED_EXPECTATION — Skip an expectation that cannot pass yet with `it.skip(title, req({ bugs }), ...)`, rather than a failing or deleted block.
 A deleted block removes the requirement from the suite, and a failing one turns the run red on known noise. The cost is a skipped test in every report until the fix lands.
 
 REVIEW_BUG_LOG_WEEKLY — Review `bug-log/bug-log.json` weekly, confirm each entry is a product bug, then file a tracker issue and record its URL.

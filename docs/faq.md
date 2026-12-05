@@ -27,11 +27,11 @@ Each one raises maintenance cost without improving software quality.
 
 This framework automates requirements directly and splits each requirement into three layers:
 
-| Layer       | Location                                                       | Holds                                                     |
-| ----------- | -------------------------------------------------------------- | --------------------------------------------------------- |
-| Constraints | `playwright/constants/{api,ui}/*.constraints.js`               | Boundaries, formats, enums, and domain constants          |
-| Examples    | `playwright/integration-examples/`, `playwright/e2e-examples/` | Named test-data instances built from constraints          |
-| Specs       | `playwright/integration/`, `playwright/e2e/`                   | Given/When/Then tests, one `test` per requirement outcome |
+| Layer       | Location                                                       | Holds                                                   |
+| ----------- | -------------------------------------------------------------- | ------------------------------------------------------- |
+| Constraints | `playwright/constants/{api,ui}/*.constraints.js`               | Boundaries, formats, enums, and domain constants        |
+| Examples    | `playwright/integration-examples/`, `playwright/e2e-examples/` | Named test-data instances built from constraints        |
+| Specs       | `playwright/integration/`, `playwright/e2e/`                   | Given/When/Then tests, one `it` per requirement outcome |
 
 Each value is defined once and traced from the constraint through the example to the assertion. The spec both documents
 the requirement and verifies it, so there is no second copy to synchronize.
@@ -88,25 +88,25 @@ Then('the user should be navigated to the Inventory page', async () => {
 **This framework — same Gherkin language, one file:**
 
 ```javascript
-test.describe('LoginPage: Given STANDARD user on Login page', () => {
-  test.describe.configure({ mode: 'serial' });
-  test.describe('LoginPage.STANDARD: When user logs in with valid credentials', () => {
-    test.beforeAll(async () => {
+describe('LoginPage: Given STANDARD user on Login page', () => {
+  describe.configure({ mode: 'serial' });
+  context('LoginPage.STANDARD: When user logs in with valid credentials', () => {
+    before(async () => {
       await page.goto('/');
       await loginPage__logIn(page, standardUser);
     });
-    test('LoginPage.STANDARD: Then user is navigated to Inventory page', async () => {
+    it('LoginPage.STANDARD: Then user is navigated to Inventory page', async () => {
       await expect(page).toHaveURL(pages.inventory);
     });
   });
 });
 ```
 
-The top `test.describe` holds the Given, each nested `test.describe` holds one When, and each `test` holds one Then. Compared with BDD:
+The top `describe` holds the Given, each `context` holds one When, and each `it` holds one Then. Compared with BDD:
 
 - The `.feature` file, step definitions, and test code become one spec file.
 - Step matching and regex mapping become direct assertions.
-- Several files per scenario become one nested `test.describe` block.
+- Several files per scenario become one `context` block.
 - Reports read as Given/When/Then sentences straight from the titles, so business readers still get readable output.
 
 ## 3. Why is Page Object an anti-pattern?
@@ -166,14 +166,14 @@ export default new LoginPage();
 import loginPage from './login-page';
 import inventoryPage from './inventory-page';
 
-test.describe('LoginPage: When user logs in with valid credentials', () => {
-    test.beforeAll(async () => {
+context('LoginPage: When user logs in with valid credentials', () => {
+    before(async () => {
         loginPage.navigate();
         loginPage.enterUsername('user');
         loginPage.enterPassword('pass');
         loginPage.clickLogin();
     });
-    test('LoginPage: Then user is navigated to Inventory page', async () => {
+    it('LoginPage: Then user is navigated to Inventory page', async () => {
         inventoryPage.getTitle().should('contain', 'Products');
     });
 });
@@ -198,12 +198,12 @@ export async function loginPage__logIn(page, user) {
 }
 
 // playwright/integration/ui/login-page.ui.spec.js — imports name every source: selectors, urls, commands
-test.describe('LoginPage.STANDARD: When user logs in with valid credentials', () => {
-  test.beforeAll(async () => {
+context('LoginPage.STANDARD: When user logs in with valid credentials', () => {
+  before(async () => {
     await page.goto('/');
     await loginPage__logIn(page, standardUser);
   });
-  test('LoginPage.STANDARD: Then user is navigated to Inventory page', async () => {
+  it('LoginPage.STANDARD: Then user is navigated to Inventory page', async () => {
     await expect(page).toHaveURL(pages.inventory);
   });
 });
@@ -243,7 +243,7 @@ This framework stays thin on purpose:
 
 - There are no base classes, builders, factories, or wrappers. Specs call Playwright directly.
 - Shared code is limited to exported command functions, two fixtures, plain selector objects, and plain data modules.
-- Adding a check usually means adding one `test` block. At most it also needs a selector key, an `l10n` key, or an
+- Adding a check usually means adding one `it` block. At most it also needs a selector key, an `l10n` key, or an
   example field.
 - New structure is added only when a real testing problem needs it, such as `l10n` for multi-language checks or the
   coverage report for gap tracking.
@@ -302,17 +302,17 @@ value, and code review.
 
 ## 7. Why atomic tests, and why keep setup apart from checks?
 
-Each `test` verifies one outcome. Setup and the action under test run in `test.beforeAll` hooks, never inside `test`. This gives:
+Each `it` verifies one outcome. Setup and the action under test run in `before` hooks, never inside `it`. This gives:
 
-- **Precise failures** — one failing `test` points to one broken requirement.
-- **Accurate metrics** — each `test` is one counted test in the coverage report.
+- **Precise failures** — one failing `it` points to one broken requirement.
+- **Accurate metrics** — each `it` is one counted test in the coverage report.
 - **Isolated changes** — changing one assertion does not hide or break the others.
 - **Readable reports** — the title says what failed, so nobody needs to read the code or add logging.
 
 **One generic test (avoid):**
 
 ```javascript
-test('Should display correct cart page', async () => {
+it('Should display correct cart page', async () => {
   await page.locator(headerComp.openCart).click();
   await expect(page).toHaveURL(pages.cart);
   await expect(page.locator(cartPage.title)).toHaveText(l10n['cartPage.title']);
@@ -328,34 +328,34 @@ The first failed assertion stops the test. Later checks never run, and the repor
 **Atomic tests (this framework):**
 
 ```javascript
-test.describe('CartPage.STANDARD: When user visits the page', () => {
-  test.beforeAll(async () => {
+context('CartPage.STANDARD: When user visits the page', () => {
+  before(async () => {
     await page.locator(headerComp.openCart).click();
   });
-  test('CartPage.STANDARD: Then Cart page URL should be displayed', async () => {
+  it('CartPage.STANDARD: Then Cart page URL should be displayed', async () => {
     await expect(page).toHaveURL(pages.cart);
   });
-  test('CartPage.STANDARD: Then Cart page title should be displayed', async () => {
+  it('CartPage.STANDARD: Then Cart page title should be displayed', async () => {
     await expect(page.locator(cartPage.title)).toHaveText(l10n['cartPage.title']);
   });
-  test('CartPage.STANDARD: Then no items should be displayed', async () => {
+  it('CartPage.STANDARD: Then no items should be displayed', async () => {
     await expect(page.locator(cartPage.items)).toHaveCount(0);
   });
-  test('CartPage.STANDARD: Then Checkout button is displayed', async () => {
+  it('CartPage.STANDARD: Then Checkout button is displayed', async () => {
     await expect(page.locator(cartPage.checkout)).toHaveText(l10n['cartPage.checkout']);
     await expect(page.locator(cartPage.checkout)).toBeVisible();
     await expect(page.locator(cartPage.checkout)).toBeEnabled();
   });
-  test('CartPage.Footer.STANDARD: Then LinkedIn icon with link should be displayed', async () => {
+  it('CartPage.Footer.STANDARD: Then LinkedIn icon with link should be displayed', async () => {
     await expect(page.locator(footerComp.linkedin)).toHaveAttribute('href', external.linkedin);
     await expect(page.locator(footerComp.linkedin)).toBeVisible();
   });
 });
 ```
 
-The action runs once in `test.beforeAll`. Serial mode and one page shared by the file keep the page, session, and
-created data between blocks, so every `test` checks the same state without repeating navigation. Setup in hooks also
-keeps preconditions out of the outcomes: a failing `test` means the outcome is wrong, while a failing hook means the setup
+The action runs once in `before`. Serial mode and one page shared by the file keep the page, session, and
+created data between blocks, so every `it` checks the same state without repeating navigation. Setup in hooks also
+keeps preconditions out of the outcomes: a failing `it` means the outcome is wrong, while a failing hook means the setup
 is broken.
 
 ## 8. Why one page or component per spec file?
@@ -371,7 +371,7 @@ All tests in one file share browser state. Limiting a file to one page or compon
 **Several pages in one test (avoid):**
 
 ```javascript
-test('Then order confirmation is displayed', async () => {
+it('Then order confirmation is displayed', async () => {
   await page.goto(pages.cart);
   await page.locator(cartPage.checkout).click();
   await page.locator(checkoutPage.firstName).fill('John');
@@ -385,12 +385,12 @@ test('Then order confirmation is displayed', async () => {
 
 ```javascript
 // playwright/integration/ui/checkout-page.ui.spec.js (example layout; this spec is not in the repo yet)
-test.describe('CheckoutPage.STANDARD: When user submits valid delivery info', () => {
-  test.beforeAll(async () => {
+context('CheckoutPage.STANDARD: When user submits valid delivery info', () => {
+  before(async () => {
     await checkoutPage__fillDeliveryInfo(page, examples.deliveryInfo);
     await page.locator(checkoutPage.continue).click();
   });
-  test('CheckoutPage.STANDARD: Then Checkout Overview page title is displayed', async () => {
+  it('CheckoutPage.STANDARD: Then Checkout Overview page title is displayed', async () => {
     await expect(page.locator(checkoutPage.title)).toHaveText(l10n['checkoutOverviewPage.title']);
   });
 });
@@ -446,8 +446,8 @@ Titles state what a value means; assertions use the constant:
 ```javascript
 import { PRICE } from '../../constants/api/rb.booking.api.constraints';
 
-test.describe('RestfulBooker.Booking.Create.POST: When booking with minimal price is provided', () => {
-  test('RestfulBooker.Booking.Create.POST: Then created booking has minimal price', async () => {
+context('RestfulBooker.Booking.Create.POST: When booking with minimal price is provided', () => {
+  it('RestfulBooker.Booking.Create.POST: Then created booking has minimal price', async () => {
     expect(response.body.booking.totalprice).toBe(PRICE.MIN);
   });
 });
@@ -469,9 +469,9 @@ export const cartPage__examples = {
 };
 ```
 
-Values that must be checked on every run, such as `PRICE.MIN` and `PRICE.MAX`, get their own nested `test.describe`. The
-`prevent-examples-loops` lint rule reports `forEach`, `for...of`, and `for...in` loops over test data inside `test.describe`
-and `test` blocks.
+Values that must be checked on every run, such as `PRICE.MIN` and `PRICE.MAX`, get their own `context`. The
+`prevent-examples-loops` lint rule reports `forEach`, `for...of`, and `for...in` loops over test data inside `describe`,
+`context`, and `it` blocks.
 
 ## 12. Why import data directly instead of using fixtures?
 
@@ -502,7 +502,7 @@ Add Playwright tags (`{ tag: '@x' }`) and `--grep` only if a filter cannot be bu
 
 Speed comes from:
 
-- Setup once per top or nested `test.describe` in `test.beforeAll` hooks, with serial mode and one shared page per file.
+- Setup once per `describe` or `context` in `before` hooks, with serial mode and one shared page per file.
 - API tokens cached once per worker by the `apiToken` fixture.
 - Preconditions created through API commands rather than the UI, wherever the application has an API.
 - One random value instead of loops over test data.
@@ -526,16 +526,16 @@ generates the metrics from the specs and run results:
 
 ## 16. Why describe and skip non-implemented tests?
 
-A skipped `test` with a full title records a requirement before it is automated. Everyone can see what is automated, what
+A skipped `it` with a full title records a requirement before it is automated. Everyone can see what is automated, what
 needs a manual check, and what is still pending.
 
 ```javascript
-test.describe('CartPage.STANDARD: When user visits the page', () => {
-  test('CartPage.STANDARD: Then Cart page URL should be displayed', async () => {
+context('CartPage.STANDARD: When user visits the page', () => {
+  it('CartPage.STANDARD: Then Cart page URL should be displayed', async () => {
     await expect(page).toHaveURL(pages.cart);
   });
-  test.skip('CartPage.Footer.STANDARD: Then Terms Of Service link should be displayed', req({ bugs: ['BUG-FOOTER-002'] }), async () => {});
-  test.skip('CartPage.STANDARD: Then cart items are restored after reload', async () => {});
+  it.skip('CartPage.Footer.STANDARD: Then Terms Of Service link should be displayed', req({ bugs: ['BUG-FOOTER-002'] }), async () => {});
+  it.skip('CartPage.STANDARD: Then cart items are restored after reload', async () => {});
 });
 ```
 
@@ -560,7 +560,7 @@ The optional second argument is `req({ p, preconditions, refs, bugs, note })` fr
 | `bugs`          | Non-empty array of `BUG-<CONTEXT>-NNN` IDs or bug URLs  |
 | `note`          | Short text that adds meaning the title does not carry   |
 
-Put `req()` on the smallest block it is true for: `test` for one outcome, a nested `test.describe` for one action, the top `test.describe` for the whole
+Put `req()` on the smallest block it is true for: `it` for one outcome, a `context` for one action, the top `describe` for the whole
 file. Omit empty fields. The `verify-req-config` lint rule rejects unknown fields and empty values, and the sign-off
 report reads the fields to show priority, links, and bugs per requirement.
 

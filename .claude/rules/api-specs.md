@@ -25,19 +25,19 @@ fixtures     playwright/support/fixtures.js       apiRequest, apiToken
 registry     eslint-plugin-custom-rules/app-structure/modules.json
 ```
 
-NEST_DESCRIBES_FOR_GIVEN_WHEN — Nest exactly one top `test.describe` (Given) per file, then sequential nested `test.describe` blocks (When), then `test` blocks (Then).
-This shape lets the report read as the states or lifecycle steps of the endpoint under test. A second top-level `test.describe` is a second scenario: give it its own spec file. `custom/enforce-single-describe` reports it, and a `test` outside a nested `test.describe`.
+NEST_DESCRIBES_FOR_GIVEN_WHEN — Nest exactly one top `describe` (Given) per file, then sequential `context` blocks (When), then `it` blocks (Then).
+This shape lets the report read as the states or lifecycle steps of the endpoint under test. A second top-level `describe` is a second scenario: give it its own spec file. `custom/enforce-single-describe` reports it, and an `it` outside a `context`.
 
-RUN_FILE_IN_SERIAL_MODE — Call `test.describe.configure({ mode: 'serial' })` first inside the top `test.describe`.
+RUN_FILE_IN_SERIAL_MODE — Call `describe.configure({ mode: 'serial' })` first inside the top `describe`.
 Created IDs pass from one When to the next, so the tests must run in order in one worker. The cost: after a failure, the rest of the file is not executed.
 
-IMPORT_TEST_FROM_FIXTURES — Import `test` and `expect` from `playwright/support/fixtures.js`, not from `@playwright/test`.
-Only that `test` provides the worker-scoped `apiRequest` client and the `apiToken(role)` function that hooks and tests need.
+IMPORT_KEYWORDS_FROM_FIXTURES — Import `describe`, `context`, `it`, `before`, `after`, and `expect` from `playwright/support/fixtures.js`, not from `@playwright/test`.
+Only those keywords provide the worker-scoped `apiRequest` client and the `apiToken(role)` function that hooks and tests need.
 
-SET_UP_IN_BEFORE_ALL — Set up in the top `test.beforeAll(async ({ apiRequest, apiToken }) => ...)` by getting a token, running cleanup, and creating API data.
-Each nested `test.beforeAll` does the setup for its When. Setup inside `test` bodies hides preconditions among outcomes.
+SET_UP_IN_BEFORE_ALL — Set up in the top `before(async ({ apiRequest, apiToken }) => ...)` by getting a token, running cleanup, and creating API data.
+Each nested `before` does the setup for its When. Setup inside `it` bodies hides preconditions among outcomes.
 
-TAKE_CLIENT_FROM_FIXTURE — Take the API client as `async ({ apiRequest }) =>` in each `test` and pass it as the first command argument.
+TAKE_CLIENT_FROM_FIXTURE — Take the API client as `async ({ apiRequest }) =>` in each `it` and pass it as the first command argument.
 A client stored in a spec variable outlives its fixture and fails once the worker disposes it.
 
 FORMAT_TITLES_AS_GIVEN_WHEN_THEN — Format titles in the three Given, When, and Then forms below.
@@ -62,15 +62,15 @@ OMIT_EMPTY_REQ_FIELDS — Omit empty `req()` fields, and set `p` only for `'P1'`
 Keep tickets in `refs`, tracked bugs in `bugs`, and the behaviour reason in `note`.
 
 PLACE_REQ_ON_NEAREST_BLOCK — Place `req()` on the smallest block it is true for, and leave parent metadata off its children.
-Use `test` for one outcome, a nested `test.describe` for one request and all its outcomes, and the top `test.describe` for every block.
+Use `it` for one outcome, a `context` for one request and all its outcomes, and the top `describe` for every block.
 
-ORDER_WHENS_BY_DEPENDENCY — Order the nested `test.describe` blocks by dependency, with explicit state for each.
+ORDER_WHENS_BY_DEPENDENCY — Order the `context` blocks by dependency, with explicit state for each.
 A hidden dependency makes the spec fail when one When is skipped or moved.
 
 NAME_ENTITIES_BY_PATTERN — Name created entities with the spec's `namePrefix` and a random suffix.
 The shared prefix lets cleanup find every record the spec made.
 
-CLEAN_UP_BY_PREFIX — Clean up through the API in the top `test.beforeAll` and `test.afterAll`, as `restfulBooker__bulkDelete__DELETE` does, with data independent of other files.
+CLEAN_UP_BY_PREFIX — Clean up through the API in the top `before` and `after`, as `restfulBooker__bulkDelete__DELETE` does, with data independent of other files.
 Leftovers from crashed or earlier runs can make later specs pass falsely or fail at random.
 
 MOVE_INSTANCE_THROUGH_LIFECYCLE — Move one named instance through create, retrieve, update, partial update, and delete when the endpoint lifecycle requires it.
@@ -97,14 +97,14 @@ Long runs of one `expect` per field hide the case under repetition, and the firs
 FIND_LIST_ITEMS_BY_KEY — Find an item in a response list by its ID or name with `.find()`, unless the order is the asserted behaviour.
 An index breaks or reads the wrong item when the server changes its sort order. The cost is a longer lookup expression.
 
-KEEP_TEST_BODIES_SHORT — Keep each `test` body near five lines, with one verified outcome.
+KEEP_TEST_BODIES_SHORT — Keep each `it` body near five lines, with one verified outcome.
 Add comments only when they add behaviour meaning. A long body hides which outcome failed.
 
 # Validation
 
-STRUCTURE_CHECK — Verify the spec holds exactly one top `test.describe` and nests it, nested `test.describe`, and `test`, with serial mode configured first.
-FIXTURE_CHECK — Confirm `test` is imported from `playwright/support/fixtures.js` and every test takes `apiRequest` from its arguments.
-SEGMENTATION_CHECK — Verify each `test` asserts exactly one outcome.
+STRUCTURE_CHECK — Verify the spec holds exactly one top `describe` and nests it, `context`, and `it`, with serial mode configured first.
+FIXTURE_CHECK — Confirm the keywords are imported from `playwright/support/fixtures.js` and every test takes `apiRequest` from its arguments.
+SEGMENTATION_CHECK — Verify each `it` asserts exactly one outcome.
 TITLE_CHECK — Verify every title is unique, constraint-backed, and in Given/When/Then form.
 CLEANUP_CHECK — Confirm the top hooks both run cleanup by name prefix and the spec passes when run alone.
 ID_OWNERSHIP_CHECK — Verify each runtime ID is assigned once to one instance, and any second assignment of that value is a getter instead.

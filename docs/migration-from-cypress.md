@@ -8,7 +8,7 @@ map a Cypress habit to its Playwright form, or to learn why a piece of the sourc
 - The Constraints → Examples → Specs method, file layout, and naming (`cypress/` became `playwright/`).
 - All 225 tests (now in 6 spec files): 309 Given/When/Then titles, identical in text and order, and all 35 `req` metadata blocks.
 - Constraints, examples, selectors, locale and theme files, and the bug log.
-- The custom ESLint plugin (15 rules, plus `enforce-single-describe`), the l10n and colours CLIs, coverage gap analysis, the flaky ledger format, the
+- The custom ESLint plugin (15 rules, plus `enforce-single-describe` and `enforce-block-keywords`), the l10n and colours CLIs, coverage gap analysis, the flaky ledger format, the
   sign-off report and its template, and the pre-commit hook with ratio thresholds.
 - 7 path-scoped rules and 12 skills in `.claude/`. Five skills (agent, rule, skill, and documentation authoring, and
   functional JavaScript) are copied word for word.
@@ -16,10 +16,14 @@ map a Cypress habit to its Playwright form, or to learn why a piece of the sourc
 ## Decisions
 
 - **Serial specs with one shared page.** Cypress kept state between `it` blocks with `testIsolation: false`. Here each
-  spec calls `test.describe.configure({ mode: 'serial' })` and opens one page in the top `test.beforeAll`. Trade-off:
+  spec calls `describe.configure({ mode: 'serial' })` and opens one page in the top `before`. Trade-off:
   after a failure Playwright skips the rest of the file. The sign-off report shows the skipped checks as `Not Executed`.
 - **No retries.** As in the Cypress source, CI does not retry: a failure fails the run and reaches the flaky ledger,
   which detects flakiness across runs. A passing retry would turn the run green and hide the failure.
+- **Mocha keywords over Playwright's.** `describe`, `context`, `it`, `before`, and `after` are exported from
+  `playwright/support/fixtures.js` as Playwright's `test.describe`, `test`, `test.beforeAll`, and `test.afterAll`, so
+  specs keep the Cypress shape and each keyword names its Given/When/Then level. `custom/enforce-block-keywords`
+  rewrites Playwright's spelling and a keyword at the wrong depth.
 - **Imports instead of globals.** Selectors, `l10n`, `colours`, urls, user roles, and commands are imported by name, so
   ESLint's `no-undef` works and an editor resolves every name.
 - **Commands are exported functions** with the same `<owner>__<action>` names. They take `page` or `request` first.
@@ -27,20 +31,20 @@ map a Cypress habit to its Playwright form, or to learn why a piece of the sourc
   A fixture is used only for a resource with setup, teardown, or a per-worker cache.
 - **`req()` writes Playwright annotations.** The fields are unchanged; the reports read them from the JSON report.
 - **No login setup project.** The specs never used the source's session command; SauceDemo has no API and answers
-  interior routes with 404, so every UI spec logs in through the page in its top `test.beforeAll`.
+  interior routes with 404, so every UI spec logs in through the page in its top `before`.
 - **No active-map copy step.** `playwright/support/l10n.js` and `colours.js` load the file selected by `LANGUAGE` or
   `COLOUR_THEME` at worker start and throw on an unknown key.
 
 ## Concept mapping
 
 ```text
-describe(t, { testIsolation: false })   test.describe(t) + test.describe.configure({ mode: 'serial' }) + shared page
-context(t) / it(t) / it.skip(t)         nested test.describe(t) / test(t) / test.skip(t)
-before / after                          test.beforeAll / test.afterAll (worker fixtures only: browser, apiRequest, apiToken)
-it(t, { req: {...} }, fn)               test(t, req({...}), fn)
+describe(t, { testIsolation: false })   describe(t) + describe.configure({ mode: 'serial' }) + shared page
+context(t) / it(t) / it.skip(t)         unchanged, imported from playwright/support/fixtures.js
+before / after                          unchanged (worker fixtures only: browser, apiRequest, apiToken)
+it(t, { req: {...} }, fn)               it(t, req({...}), fn)
 Cypress.Commands.add('a__b', fn)        export async function a__b(page, example) { ... }
 cy.request(...) + failOnStatusCode      request.fetch(...) never throws on 4xx/5xx; assert response.status first
-cy.session                              apiToken fixture (per worker); UI login in beforeAll
+cy.session                              apiToken fixture (per worker); UI login in before
 cy.get(s).should('have.text', x)        await expect(page.locator(s)).toHaveText(x)
 should('contain' / 'not.exist')         toContainText / toHaveCount(0)
 have.css / have.attr / have.value       toHaveCSS / toHaveAttribute / toHaveValue

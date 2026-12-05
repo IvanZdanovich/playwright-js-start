@@ -11,7 +11,7 @@
  * same AST approach as `analyze-coverage-gaps.js`): suite/test titles, `.skip`
  * state and the `{ req: { p, refs, bugs, note, preconditions } }` config objects.
  * Runtime data comes from the Playwright JSON report. Both are joined on spec file
- * + test.describe titles + test title. Failure screenshots come from the test's attachments.
+ * + describe and context titles + test title. Failure screenshots come from the test's attachments.
  *
  * Usage:
  *   node scripts/generate-signoff-report.js
@@ -65,7 +65,7 @@ function findSpecFiles(dir) {
   });
 }
 
-/** Same classification as the lint rules: test.describe → suite, test / test.skip / test.fixme → test. */
+/** Same classification as the lint rules: describe / context → suite, it / it.skip / it.fixme → test. */
 function getCallDescriptor(node) {
   const kind = callKind(node);
   if (!kind || kind.kind === 'hook') return null;
@@ -221,7 +221,7 @@ function readRuntimeResults() {
   return runtime;
 }
 
-/** A `test.skip(...)` declaration carries Playwright's own `skip` annotation; a test stopped by a failure does not. */
+/** An `it.skip(...)` declaration carries Playwright's own `skip` annotation; a test stopped by a failure does not. */
 function isDeclaredSkip(test) {
   return test.annotations.some((annotation) => annotation.type === 'skip' || annotation.type === 'fixme');
 }

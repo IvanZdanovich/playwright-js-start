@@ -81,7 +81,7 @@ docs/                          # feature and convention docs
 - **Conventions enforced by tools.** Custom ESLint rules check title grammar, spec paths, command names, and `req()`
   metadata. Each rule has a test that proves it can fail. `npm run validate` fails when guidance or docs cite a path,
   script, or command the repository does not have.
-- **Fast feedback.** Setup runs once per block in `test.beforeAll`, and spec files run in parallel workers inside one CI container.
+- **Fast feedback.** Setup runs once per block in `before`, and spec files run in parallel workers inside one CI container.
 - **AI-ready.** [Claude Code](https://claude.ai/code) skills under `.claude/skills/` and path-scoped rules under
   `.claude/rules/` teach an agent the project conventions.
 
