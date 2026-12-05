@@ -30,7 +30,8 @@ module.exports = defineConfig({
   timeout: 60_000,
   expect: { timeout: TIMEOUTS.uiAssertion },
   outputDir: 'test-results',
-  reporter: [['list'], ['json', { outputFile: 'reports/results.json' }], ['html', { outputFolder: 'reports/html', open: 'never' }]],
+  // spec-reporter prints each file as a describe/context/it tree; pass --reporter=list for live per-test lines.
+  reporter: [['./scripts/spec-reporter.js'], ['json', { outputFile: 'reports/results.json' }], ['html', { outputFolder: 'reports/html', open: 'never' }]],
   use: {
     baseURL: environment.baseUrl,
     testIdAttribute: 'data-test',

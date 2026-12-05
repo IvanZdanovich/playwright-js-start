@@ -86,6 +86,7 @@ jobs:
       - run: npx prettier --check .
       - run: npx eslint . --max-warnings 0
       - run: npm run test:rules
+      - run: npm run test:scripts
       - run: npm run validate
 
   tests:

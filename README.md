@@ -95,6 +95,11 @@ npm run debug                              # Playwright UI mode
 npx playwright show-report reports/html    # open the last HTML report
 ```
 
+The console output is a tree, as in Mocha: each spec file prints once its tests end, with every `describe` and
+`context` title shown once and its `it` results under it (`✓` passed, `-` skipped, `✗ n)` failed, `○` not executed
+after an earlier failure in the file). Failures are listed in full after the summary. `scripts/spec-reporter.js`
+prints it; add `--reporter=list` for one live line per test.
+
 Environment variables:
 
 - `TARGET_ENV` — `dev` (default) or `qa`, from `config/environments.js`.
@@ -120,6 +125,7 @@ npm run report:flaky       # flaky-test analysis from the CI ledger → reports/
 ```bash
 npm run lint               # ESLint with auto-fix
 npm run test:rules         # custom lint rule tests
+npm run test:scripts       # spec reporter tests
 npm run validate           # guidance and docs reference only existing things
 npm run l10n -- help       # localization CLI
 npm run colours -- help    # colour theme CLI

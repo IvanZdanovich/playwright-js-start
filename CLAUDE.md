@@ -9,7 +9,7 @@ examples, guidance). Skills in `.claude/skills/` load by task: start with `const
 Before finishing a change, run:
 
 ```bash
-npm run lint && npm run test:rules && npm run validate && npm test
+npm run lint && npm run test:rules && npm run test:scripts && npm run validate && npm test
 ```
 
 Facts that differ from Playwright defaults:

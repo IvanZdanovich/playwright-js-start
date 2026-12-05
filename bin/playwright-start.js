@@ -30,7 +30,7 @@ const COLORS = {
 const OPTIONAL_MODULES = {
   core: {
     name: 'Core Framework',
-    description: 'Playwright config, the playwright/ suite (constraints, examples, specs, commands, selectors, fixtures), environments, bug log, and l10n/colours tooling',
+    description: 'Playwright config, the playwright/ suite (constraints, examples, specs, commands, selectors, fixtures), the spec reporter, environments, bug log, and l10n/colours tooling',
     files: [
       'playwright/',
       'playwright.config.js',
@@ -43,10 +43,13 @@ const OPTIONAL_MODULES = {
       'scripts/flat-map-cli.js',
       'scripts/flat-map-lib.js',
       'scripts/rename-commands.js',
+      'scripts/spec-reporter.js',
+      'scripts/__tests__/',
       '.gitattributes',
     ],
     scripts: {
       test: 'playwright test',
+      'test:scripts': "node --test 'scripts/__tests__/*.test.js'",
       'test:api': 'playwright test --project=integration-api',
       'test:ui': 'playwright test --project=integration-ui --project=e2e-ui',
       debug: 'playwright test --ui',
