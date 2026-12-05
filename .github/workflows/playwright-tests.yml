@@ -74,7 +74,10 @@ env:
   BROWSER: ${{ inputs.browser || 'chromium' }}
 
 jobs:
-  checks:
+  # Fast checks with no browser or live app: formatting, lint, the lint-rule and reporter tests, and guidance paths.
+  # A separate job, so a style or rule failure reports in seconds and is not mistaken for a product failure.
+  static-checks:
+    name: Static checks (format, lint, rule and reporter tests, docs)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -89,7 +92,9 @@ jobs:
       - run: npm run test:scripts
       - run: npm run validate
 
-  tests:
+  # The Playwright suite against the live demo apps: integration API, integration UI, and E2E UI projects.
+  playwright-tests:
+    name: Playwright tests (integration API, integration UI, E2E UI)
     if: ${{ github.event_name != 'workflow_dispatch' || inputs.run_tests != false }}
     runs-on: ubuntu-latest
     # One container runs the whole suite with Playwright workers: spec files run in parallel, tests inside a file in
@@ -177,7 +182,7 @@ jobs:
           retention-days: 30
 
   generate-flaky-report:
-    needs: tests
+    needs: playwright-tests
     if: ${{ !cancelled() && inputs.generate_flaky_report == true }}
     runs-on: ubuntu-latest
     steps:
