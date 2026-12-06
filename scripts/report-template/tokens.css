@@ -1,14 +1,14 @@
-/* Brand tokens for the sign-off report: colours (Cypress palette, matching logo.png) and typography. */
+/* Brand tokens for the sign-off report and the dashboard: colours (Playwright palette, matching logo.png) and typography. */
 :root {
-  --brand-ink: #1b1e2e;
-  --brand-primary: #4956e3;
-  --brand-primary-strong: #3a46cc;
-  --brand-accent: #1fa971;
+  --brand-ink: #1f323b;
+  --brand-primary: #2d4552;
+  --brand-primary-strong: #1f323b;
+  --brand-accent: #2ead33;
   --brand-gradient: linear-gradient(90deg, var(--brand-primary), var(--brand-accent));
   --surface: #ffffff;
-  --surface-muted: #f3f4fa;
-  --surface-tint: #eef0fd;
-  --border: #e1e3ed;
+  --surface-muted: #f3f6f7;
+  --surface-tint: #e8f5e9;
+  --border: #dde4e7;
   --text: #2e3247;
   --text-muted: #5a5f7a;
   --status-passed: #00814d;

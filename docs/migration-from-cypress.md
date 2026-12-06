@@ -128,6 +128,9 @@ attached screenshots here, the mochawesome reports there). The page, server, act
 and the shared modules it introduced (`scripts/ledger-lib.js`, `scripts/flaky-suppressions-lib.js`, and the exports of
 the coverage and sign-off scripts) were applied as the same patch. See [Test dashboard](dashboard.md).
 
+The report template now uses the Playwright logo and palette (`scripts/report-template/logo.png` and `tokens.css`).
+Until 1.0.2 it still showed the Cypress logo and colours, which the sign-off report and the dashboard both inherited.
+
 ## Not ported
 
 - The parallel-runner module of the scaffolder. Playwright workers and shards replace it; the CLI offers a small
