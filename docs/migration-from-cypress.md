@@ -19,9 +19,8 @@ map a Cypress habit to its Playwright form, or to learn why a piece of the sourc
 - **Serial specs with one shared page.** Cypress kept state between `it` blocks with `testIsolation: false`. Here each
   spec calls `describe.configure({ mode: 'serial' })` and opens one page in the top `before`. Trade-off:
   after a failure Playwright skips the rest of the file. The sign-off report shows the skipped checks as `Not Executed`.
-- **One retry in CI.** Until 1.0.2 CI did not retry, as in the Cypress source, because a passing retry would turn the
-  run green and hide the failure. Since 1.0.2 both repositories retry once in CI, and the ledger keeps the hidden
-  failure in `retried`.
+- **No retries.** As in the Cypress source, CI does not retry: a failure fails the run and reaches the flaky ledger,
+  which detects flakiness across runs. A passing retry would turn the run green and hide the failure.
 - **Mocha keywords over Playwright's.** `describe`, `context`, `it`, `before`, and `after` are exported from
   `playwright/support/fixtures.js` as Playwright's `test.describe`, `test`, `test.beforeAll`, and `test.afterAll`, so
   specs keep the Cypress shape and each keyword names its Given/When/Then level. `custom/enforce-block-keywords`
@@ -137,9 +136,6 @@ auto-refresh, and dated bug references) is shared the same way: `insights.js`, `
 `config.json` in `scripts/dashboard/` are identical in both repositories. Only the retry source differs. Cypress needs
 `setupRetryRecording` in its config because mochawesome hides a retried pass; here the collector reads the attempts
 from the Playwright JSON report (`attempts` in `scripts/playwright-report-lib.js`).
-
-Both repositories now retry each test once in CI and never locally. Here a retry re-runs the whole serial spec file;
-in Cypress it re-runs the one test.
 
 ## Not ported
 

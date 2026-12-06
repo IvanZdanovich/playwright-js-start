@@ -111,10 +111,10 @@ Only the **first failure per spec file** is recorded — tests within a file run
 ones, and Playwright does not run the rest of the file after a failure. Each failure includes `file`, `context` (the
 `describe` and `context` titles), and `it` (the test title); the field names stay unchanged so older ledger lines still read.
 
-CI retries once (`retries` is 1 in `playwright.config.js` when `CI` is set; local runs do not retry). Specs run in
-serial mode, so the retry re-runs the whole spec file. A failure that also fails on the retry fails the run and is
-recorded in `failures`. A test that passes on its retry is `flaky` in the Playwright report: the run stays green, the
-collector counts the test as passed, and records it in `retried` instead.
+CI runs with no retries (`retries: 0` in `playwright.config.js`), so every failure fails the run and is recorded here;
+flakiness shows up across runs, not inside one. A retry that passed would end the run green and keep the failure out
+of `failures`. If you enable retries, Playwright marks a test that passed on retry as `flaky`; the collector counts it
+as passed and records it in `retried`.
 
 Since 1.0.2, two fields feed the [test dashboard](dashboard.md); older runs without them are still read:
 
@@ -296,7 +296,7 @@ rate scope. The report has one title and these sections in order:
   Failing Tests, Rare Failures, and Error Patterns. Suppressed tests and runs, with ticket or incident, date, branch,
   environment, and commit, are collapsed at the bottom.
 - **Passed Only on a Retry** — tests that failed and then passed on their retry, with how many recorded runs that
-  happened in. Shown once runs record `retried`.
+  happened in. Shown only when a run needed a retry.
 - **Recommendations & Next Actions** — numbered actions naming the regressed, broken, and flaky spec files.
 
 ## CI integration
