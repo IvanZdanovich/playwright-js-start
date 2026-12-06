@@ -1,6 +1,7 @@
 # Migration from cypress-start
 
-This framework is a port of cypress-start (`main` at commit f6006bb, version 2.10.0) to Playwright. Read this page to
+This framework is a port of cypress-start (`main` at commit f6006bb, version 2.10.0) to Playwright, brought up to date
+with version 2.10.1 (commit b692fee). Read this page to
 map a Cypress habit to its Playwright form, or to learn why a piece of the source was changed or removed.
 
 ## What carried over unchanged
@@ -97,6 +98,27 @@ Each item was verified on the source `main` and fixed in the port. The guard kee
 URL variable is `PLAYWRIGHT_START_TEMPLATE_URL`, and the manifest file is `.playwright-start-manifest.json`. Unlike
 the source, Specific files mode has a Core Framework module, and the modules together own every template file, script,
 and dependency, so selecting all of them equals Full setup.
+
+## Synced from cypress-start 2.10.1
+
+Most of 2.10.1 brought fixes from this port back to the source. These parts were new and are ported:
+
+- Flaky analysis: a suppressed failure still counts as failed in the pass rates, Run History notes how many failures are
+  suppressed, and removing a suppression shows the latest failure from the ledger. The suppression scripts moved under
+  `report:flaky:*`; the CLI removes the old names from a project when they still hold the template's command.
+- Pre-commit check: a partially staged file is linted as it will be committed and is not auto-fixed, and cross-file
+  rules read the git index (`useStagedSnapshot` in `eslint-plugin-custom-rules/_scan-cache.js`).
+- Sign-off report: the file is named after the run it describes, and a spec's priority comes from each check's merged
+  `req()` metadata.
+- Guidance: new entries in the spec, examples, and commands rules (state the intention in `note`, specify edge cases
+  now, one user action per `context`, title segments by scope, one `context` per user type, prove presence before
+  absence, import business values, draw random values from constraint edges). The define-constraints and
+  define-examples skills were removed, as upstream did, because the path-scoped rules carry the same guidance.
+- Docs: the method guide and the comparison with RM tools were rewritten for newcomers.
+
+Not ported from 2.10.1: the screenshot matching for failed Cypress hooks (Playwright attaches screenshots to the test
+result), and the advice to give an action-only `context` a skipped `it`. Playwright runs no hook of a group whose tests
+are all skipped, so the rules here ask for an `it` that runs.
 
 ## Not ported
 

@@ -340,7 +340,7 @@ function buildSpec(file, checks) {
   if (counts.failed) status = 'failed';
   else if (counts.passed === 0 && counts.checks > 0) status = counts.skipped ? 'skipped' : 'notExecuted';
   const specReq = checks.find((check) => check.suiteReqs.length)?.suiteReqs[0] || null;
-  return { file, checks, counts, status, priority: highestPriority(reqs), refs: unique(reqs.flatMap((req) => req.refs || [])), bugs: unique(reqs.flatMap((req) => req.bugs || [])), req: specReq };
+  return { file, checks, counts, status, priority: highestPriority(checks.map((check) => check.effectiveReq)), refs: unique(reqs.flatMap((req) => req.refs || [])), bugs: unique(reqs.flatMap((req) => req.bugs || [])), req: specReq };
 }
 
 function compareSpecs(a, b) {
@@ -418,6 +418,29 @@ function repositoryName() {
   );
 }
 
+// Each part is capped so a long branch name keeps the file name under the 255-byte limit.
+const fileNamePart = (value) =>
+  String(value)
+    .replace(/[^A-Za-z0-9.-]+/g, '-')
+    .split('-')
+    .filter(Boolean)
+    .join('-')
+    .slice(0, 60) || 'unknown';
+
+// Names the report after the run it describes:
+// `<App>_signoff-report_<environment>_<browser>_<branch>_<commit>_<build>_<execution start>.html`.
+function reportFileName({ environment, browser, branch, commit, started }) {
+  const buildNumber = process.env.BUILD_BUILDNUMBER;
+  const build = buildNumber ? `build${buildNumber}-attempt${process.env.SYSTEM_JOBATTEMPT || '1'}` : ciBuildId() || 'local';
+  const executed = started
+    ? new Date(started)
+        .toISOString()
+        .replace(/[-:]/g, '')
+        .replace(/\.\d+Z$/, 'Z')
+    : 'not-executed';
+  return `${[APP.name, 'signoff-report', environment, browser, branch, commit, build, executed].map(fileNamePart).join('_')}.html`;
+}
+
 function buildMetadata(runtime) {
   const generatedAt = new Date();
   const { branch, commit } = gitMeta();
@@ -426,6 +449,7 @@ function buildMetadata(runtime) {
   const browser = process.env.BROWSER || 'unknown';
   return {
     reportId: `${commit}-${generatedAt.getTime()}`,
+    fileName: reportFileName({ environment, browser, branch, commit: (process.env.BUILD_SOURCEVERSION || process.env.GITHUB_SHA || '').slice(0, 7) || commit, started }),
     environmentLabel: `${environment} / ${browser}`,
     meta: [
       { label: 'Application', value: `${APP.name} — ${APP.description}` },
@@ -452,6 +476,7 @@ function buildModel() {
     title: `${APP.name} Sign-off Report`,
     app: APP,
     reportId: metadata.reportId,
+    fileName: metadata.fileName,
     meta: metadata.meta,
     coverage: buildCoverage(specs),
     specs,
@@ -466,7 +491,7 @@ async function main() {
 
   const model = buildModel();
   fs.mkdirSync(OUTPUT_DIR, { recursive: true });
-  const htmlPath = path.join(OUTPUT_DIR, 'signoff-report.html');
+  const htmlPath = path.join(OUTPUT_DIR, model.fileName);
   fs.writeFileSync(htmlPath, renderReport(model));
 
   const { coverage } = model;

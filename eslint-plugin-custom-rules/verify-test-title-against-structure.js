@@ -1,6 +1,6 @@
 const path = require('path');
 const fs = require('fs');
-const { readParsedCached } = require('./_scan-cache.js');
+const { readParsedCached, listFileNames } = require('./_scan-cache.js');
 const { classify } = require('./_test-blocks.js');
 
 // ---------------------------------------------------------------------------
@@ -195,17 +195,8 @@ function buildStructureFromTests(testType) {
   const testDir = testDirs()[testType];
   const pattern = FILE_PATTERNS[testType];
 
-  if (!fs.existsSync(testDir)) {
-    return {};
-  }
-
   const structure = {};
-  let files;
-  try {
-    files = fs.readdirSync(testDir).filter((f) => pattern.test(f));
-  } catch {
-    return {};
-  }
+  const files = listFileNames(testDir).filter((f) => pattern.test(f));
 
   for (const file of files) {
     const filePath = path.join(testDir, file);

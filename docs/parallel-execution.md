@@ -24,7 +24,7 @@ npx playwright test --project=e2e-ui  # any project
 
 ## CI: one container, many workers
 
-The `tests` job in `.github/workflows/playwright-tests.yml` runs the whole suite in one Playwright container with
+The `playwright-tests` job in `.github/workflows/playwright-tests.yml` runs the whole suite in one Playwright container with
 `--workers=$PARALLEL_STREAMS` (default 4, the vCPU count of `ubuntu-latest`; set it with the `parallel_streams` input).
 The config's reporters write `reports/results.json` and the HTML report directly, and the same job then records the
 flaky ledger and builds the sign-off report. There is no merge step.

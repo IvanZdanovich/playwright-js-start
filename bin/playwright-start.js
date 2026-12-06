@@ -144,11 +144,11 @@ const OPTIONAL_MODULES = {
       'report:flaky:all': 'node scripts/analyze-flaky-tests.js --output reports/flaky-tests-all.md',
       'report:flaky:qa': 'node scripts/analyze-flaky-tests.js --env qa --output reports/flaky-tests-qa.md',
       'report:flaky:dev': 'node scripts/analyze-flaky-tests.js --env dev --output reports/flaky-tests-dev.md',
-      'report:suppress': 'node scripts/manage-flaky-suppressions.js --add',
-      'report:unsuppress': 'node scripts/manage-flaky-suppressions.js --remove',
-      'report:suppress-run': 'node scripts/manage-flaky-suppressions.js --add-runs',
-      'report:unsuppress-run': 'node scripts/manage-flaky-suppressions.js --remove-runs',
-      'report:review': 'node scripts/manage-flaky-suppressions.js --review',
+      'report:flaky:suppress': 'node scripts/manage-flaky-suppressions.js --add',
+      'report:flaky:unsuppress': 'node scripts/manage-flaky-suppressions.js --remove',
+      'report:flaky:suppress-run': 'node scripts/manage-flaky-suppressions.js --add-runs',
+      'report:flaky:unsuppress-run': 'node scripts/manage-flaky-suppressions.js --remove-runs',
+      'report:flaky:review': 'node scripts/manage-flaky-suppressions.js --review',
       'report:signoff': 'node scripts/generate-signoff-report.js',
     },
     devDependencies: ['espree'],
@@ -446,6 +446,16 @@ async function cloneTemplate(projectName) {
 // Dependency versions always follow the template. A script name the project already uses keeps its command unless
 // `overwriteScripts` is set (update mode, where the scripts belong to the template), so a project's own `test` or
 // `lint` survives; the skipped names are logged so the user can reconcile them.
+// Scripts that earlier template versions added under another name. Merging removes one only while it still holds the
+// template's command, so a script the user changed is kept.
+const RETIRED_SCRIPTS = {
+  'report:suppress': 'node scripts/manage-flaky-suppressions.js --add',
+  'report:unsuppress': 'node scripts/manage-flaky-suppressions.js --remove',
+  'report:suppress-run': 'node scripts/manage-flaky-suppressions.js --add-runs',
+  'report:unsuppress-run': 'node scripts/manage-flaky-suppressions.js --remove-runs',
+  'report:review': 'node scripts/manage-flaky-suppressions.js --review',
+};
+
 async function copyOrUpdatePackageJson(projectPath, selectedModules, tempPath, options = {}) {
   const { overwriteScripts = false } = options;
   logStep('2/2', 'Configuring package.json...');
@@ -486,6 +496,9 @@ async function copyOrUpdatePackageJson(projectPath, selectedModules, tempPath, o
     const keptScripts = overwriteScripts ? [] : Object.keys(scriptsToAdd).filter((name) => name in existingScripts && existingScripts[name] !== scriptsToAdd[name]);
     for (const name of keptScripts) delete scriptsToAdd[name];
     packageJson.scripts = { ...existingScripts, ...scriptsToAdd };
+    for (const [name, command] of Object.entries(RETIRED_SCRIPTS)) {
+      if (packageJson.scripts[name] === command) delete packageJson.scripts[name];
+    }
     packageJson.devDependencies = { ...packageJson.devDependencies, ...depsToAdd };
 
     log('  ✓ Scripts and dependencies merged', 'green');
@@ -1198,6 +1211,7 @@ if (require.main === module) {
 module.exports = {
   OPTIONAL_MODULES,
   pruneCliTooling,
+  RETIRED_SCRIPTS,
   MANIFEST_FILE,
   validateProjectName,
   copySpecificFiles,

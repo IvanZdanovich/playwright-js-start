@@ -16,6 +16,7 @@ const {
   resolveModuleRequirements,
   mergeGitignore,
   copyOrUpdatePackageJson,
+  RETIRED_SCRIPTS,
   isExcludedFromUpdate,
   isSeedOnlyFile,
   buildTemplateFileList,
@@ -181,6 +182,24 @@ test('copyOrUpdatePackageJson with overwriteScripts refreshes template scripts (
 
     const pkg = JSON.parse(fs.readFileSync(path.join(projectPath, 'package.json'), 'utf8'));
     assert.equal(pkg.scripts.test, OPTIONAL_MODULES.core.scripts.test);
+  });
+});
+
+test('copyOrUpdatePackageJson removes retired template scripts but keeps ones the user changed', async () => {
+  await withTmpCwd(async (tmp) => {
+    const projectPath = path.join(tmp, 'project');
+    const tempPath = path.join(tmp, 'temp-clone');
+    writeSourcePackageJson(tempPath);
+    fs.mkdirSync(projectPath, { recursive: true });
+    const scripts = { ...RETIRED_SCRIPTS, 'report:review': 'node my-review.js' };
+    fs.writeFileSync(path.join(projectPath, 'package.json'), JSON.stringify({ scripts }));
+
+    await copyOrUpdatePackageJson(projectPath, { testReports: true }, tempPath, { overwriteScripts: true });
+
+    const pkg = JSON.parse(fs.readFileSync(path.join(projectPath, 'package.json'), 'utf8'));
+    assert.equal(pkg.scripts['report:suppress'], undefined, 'a retired script with the template command is removed');
+    assert.equal(pkg.scripts['report:review'], 'node my-review.js', 'a retired name the user changed is kept');
+    assert.equal(pkg.scripts['report:flaky:review'], OPTIONAL_MODULES.testReports.scripts['report:flaky:review']);
   });
 });
 

@@ -39,8 +39,8 @@ A hardcoded threshold drifts from the agreed limit without anyone noticing.
 DECLARE_TESTS_IN_SPECS — Declare `describe`, `context`, and `it` blocks in specs only, and keep commands to guarded assertions.
 Playwright collects tests when the spec file loads, so a test declared inside a command call throws.
 
-SHAPE_NFR_WHEN — Shape coverage as a spec-declared nested `context('... — non-functional')` with focused `it` blocks that call guarded `nfr__` commands.
-The suffix lets a reader and a report tell quality failures from functional ones.
+SHAPE_NFR_WHEN — Shape coverage as a spec-declared nested `context` whose title names the requirement in its middle segment, such as `Page.Performance.USER_ROLE`, with focused `it` blocks that call guarded `nfr__` commands.
+The segment lets a reader and a report tell quality failures from functional ones and group one requirement across pages.
 
 FAIL_WITH_MESSAGE — Fail with an `expect(value, message)` assertion that carries a descriptive message.
 A bare assertion failure gives no hint which quality rule broke.

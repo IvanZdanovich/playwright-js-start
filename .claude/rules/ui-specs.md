@@ -36,6 +36,9 @@ The built-in `page` fixture is new for every test, so it cannot carry the sessio
 SET_UP_IN_BEFORE_ALL — Set up in the top `before`: read users with `getUserDataByRole`, run cleanup, create API data, open the page, and log in.
 Each nested `before` does the action or navigation of its When. Setup inside `it` bodies hides preconditions among outcomes.
 
+ONE_USER_ACTION_PER_CONTEXT — Perform each user action, such as a `click()`, a `fill()`, or a command that performs one, in the `before` of its own `context`, or in its `after` when the action leaves the page.
+The `it` blocks then only assert what that one action produced, so a failure names its action. Navigation to the state the action needs stays in that `before`. Playwright runs no hook of a `context` whose tests are all skipped, so give each such context an `it` that runs. The cost is one context per action.
+
 FORMAT_TITLES_AS_GIVEN_WHEN_THEN — Format titles in the three Given, When, and Then forms below.
 A fixed form lets a reader find the precondition, action, and outcome without reading the code.
 
@@ -45,14 +48,35 @@ Page.Component.USER_ROLE: When condition
 Page.Component.USER_ROLE: Then expected result
 ```
 
+NAME_TITLE_SEGMENT_BY_SCOPE — Name the optional middle title segment after a component of the page or a cross-functional or non-functional requirement, such as `Page.Accessibility.USER_ROLE`.
+A cross-functional requirement such as Offline, Localization, or Accessibility applies across pages, so it qualifies even when it names a condition. Leave the segment out for a data state or a navigation step, which the When text already names. A segment for them splits one page into many report groups. The cost is a judgement on what counts as a requirement.
+
 KEEP_TITLES_UNIQUE — Keep titles unique within a When and prefixed with their scope, with no parentheses or square brackets, stating value meaning over literal values.
 Duplicate or literal titles make the report ambiguous.
 
 STATE_REQUIREMENT_IN_TITLE — State the requirement in the Given/When/Then title, and use `req()` only to classify, link, and scope it.
-A long `note` duplicates the title, and the two versions then disagree.
+A `note` that repeats the title drifts from it, so keep `note` for the intention or limit the title cannot carry.
+
+STATE_INTENT_IN_NOTE — State the intention behind a block in the `req()` `note` when the title gives only its precondition and outcome.
+Name the risk the block guards, the rule it protects, or what it deliberately does not prove. Without it a reviewer cannot tell whether a check still matters, or whether it proves less than it seems. Leave the note out when the outcome is self-evident, such as a visible menu. The cost is a note to keep true when the block changes.
+
+SPECIFY_EDGE_CASES_NOW — Specify each valuable edge case as its own block now, and declare it with `it.skip` and a `req()` `note` naming the blocker when it cannot be automated yet.
+The specs are the single source of truth for automated and manual checks, and the sign-off report lists every skipped check for manual validation. Use `bugs` when a product defect blocks the case, and `refs` for any other blocker. A case kept only in a ticket is lost. The cost is more pending checks in the report.
+
+PICK_EDGE_CASES_BY_VALUE — Pick edge cases a user or the business could hit and notice, and leave out implementation details that no requirement asks for.
+Value means a real role, account state, failure, or boundary that changes the outcome. A check on an incidental detail, such as a field order no client reads, breaks on harmless refactors and proves nothing. Leave out placeholders for UI the page does not have. The cost is a judgement call that a reviewer may challenge.
+
+SPLIT_CONTEXT_PER_USER_TYPE — Split a behaviour that runs a different code path per role or account type into one `context` per user type, registered in `playwright/constants/user-roles.js`.
+The USER_ROLE segment of the title then names the path under test. One shared context proves only the path its user takes. The cost is a role entry and a test user per path.
+
+RECORD_PATH_STATE — Record in the `req()` `preconditions` the account or data state that selects the code path under test.
+Hidden state, such as a company setting, a feature flag, or data the user already has, decides which code runs. Without it a green run reads as proof for paths it never took. The cost is reading the app code to learn which state matters.
+
+PROVE_PRESENCE_BEFORE_ABSENCE — Assert the element with `toBeVisible()` before the action that should remove it, then assert its absence with `toHaveCount(0)`.
+An absence check alone passes when the element never rendered or the selector is wrong. The cost is one extra assertion before the action.
 
 RECORD_FACTS_IN_REQ — Record requirement facts with `req({ p, preconditions, refs, bugs, note })` from `playwright/support/req.js` as the second argument, not in comments.
-`req()` stores them as Playwright annotations that the lint rule, the HTML report, and the sign-off report read. Inline `// P1`, `// TODO`, or Jira comments are invisible to tooling.
+`req()` stores them as Playwright annotations that the lint rule, the HTML report, and the sign-off report read. Inline `// P1`, `// TODO`, or ticket comments are invisible to tooling.
 
 OMIT_EMPTY_REQ_FIELDS — Omit empty `req()` fields, and set `p` only for `'P1'` or `'P3'`, because `'P2'` is the default.
 Keep tickets in `refs`, tracked bugs in `bugs`, and the behaviour reason in `note`.
@@ -85,10 +109,7 @@ SCOPE_LOCATORS_TO_PARENT — Chain a child locator from the parent of the compon
 A page-wide query can match a twin element elsewhere and pass for the wrong reason.
 
 ASSERT_WITH_WEB_FIRST_MATCHERS — Assert page state with retrying matchers on a locator, such as `toHaveText`, `toHaveCount`, `toBeVisible`, `toHaveCSS`, and `toHaveURL`.
-A value read once with `innerText()` and then compared does not wait for the page, so the test fails at random. `playwright/prefer-web-first-assertions` reports the common cases.
-
-AWAIT_EVERY_PLAYWRIGHT_CALL — Await every locator action, matcher, and command call.
-A missing `await` lets the test end before the step runs, so the step silently does not happen. `playwright/missing-playwright-await` reports it.
+A value read once with `innerText()` and then compared does not wait for the page, so the test fails at random. `playwright/prefer-web-first-assertions` reports the common cases, and `playwright/missing-playwright-await` reports a call without `await`.
 
 EXTRACT_REUSED_INTERACTIONS — Extract reused multi-step UI interactions into `<pageName>__<action>` or `<componentName>__<action>` commands.
 One-off `click()`, `fill()`, `clear()`, and simple assertions stay inline. The cost is a command file to maintain.
@@ -105,15 +126,14 @@ A fixed wait is too short on a slow environment and wastes time on a fast one. `
 KEEP_RUNTIME_VALUES_IN_SPEC — Keep values measured during the run, such as products read from cards, in spec-scope `let` variables, and not on the examples object.
 Runtime entity IDs are the exception and follow `ASSIGN_SOURCE_ID_ONCE`. A command returns the value, as `inventoryPage__collectAndAddProductsToCart` does, and the spec stores it.
 
-KEEP_TEST_BODIES_SHORT — Keep each `it` body near five lines, with one verified outcome.
-Add comments only when they add behaviour meaning. A long body hides which outcome failed.
-
 # Validation
 
 PAGE_SCOPE_CHECK — Confirm the spec drives one page or component only, or move multi-page journeys to `playwright/e2e/ui/`.
 STRUCTURE_CHECK — Verify the spec holds exactly one top `describe` and nests it, `context`, and `it`, with serial mode configured first.
 SHARED_PAGE_CHECK — Confirm the page is created in the top `before` and closed in the top `after`.
-SEGMENTATION_CHECK — Verify each `it` asserts exactly one outcome.
+SEGMENTATION_CHECK — Verify each `it` asserts exactly one outcome, with each item of a fixed list in its own `it` and the list count in another.
+ONE_USER_ACTION_PER_CONTEXT_CHECK — Verify no `it` clicks, fills, or calls a command that performs a user action, and each action runs in the `before` or `after` of its own `context`.
+NAME_TITLE_SEGMENT_BY_SCOPE_CHECK — Verify each middle title segment, where present, names a component or a cross-functional or non-functional requirement, never a data state or a navigation step.
 TITLE_CHECK — Confirm every title is unique, prefixed with page or component, and in Given/When/Then form.
 CLEANUP_CHECK — Confirm the top hooks clean up or reset state and the spec passes when run alone.
 ID_OWNERSHIP_CHECK — Verify each runtime ID is assigned once to one instance, and any second assignment of that value is a getter instead.
@@ -121,4 +141,10 @@ SOURCE_CHECK — Confirm every asserted value resolves to a constraint, named ex
 SELECTOR_CHECK — Confirm every locator uses a selector variable and no literal CSS string remains.
 WEB_FIRST_CHECK — Run `npm run lint` and confirm no `playwright/*` rule reports the spec.
 REQ_METADATA_CHECK — Verify empty `req()` fields are omitted, links sit in `refs`, bugs in `bugs`, and `note` adds meaning beyond the title.
-COMMENT_CHECK — Verify no inline priority, Jira, bug, or TODO comment remains where a `req()` field should carry it.
+COMMENT_CHECK — Verify no inline priority, ticket, bug, or TODO comment remains where a `req()` field should carry it.
+STATE_INTENT_IN_NOTE_CHECK — Confirm each block whose title gives only mechanics carries a `req()` `note` stating its intention.
+SPECIFY_EDGE_CASES_NOW_CHECK — Confirm each valuable edge case of the requirement has a block, live or skipped with a `req()` `note` naming the blocker.
+PICK_EDGE_CASES_BY_VALUE_CHECK — Confirm every edge case changes an outcome a user or the business could notice.
+SPLIT_CONTEXT_PER_USER_TYPE_CHECK — Verify each role-dependent code path has its own `context` whose USER_ROLE is a `userRoles` key.
+RECORD_PATH_STATE_CHECK — Confirm the state that selects the code path appears in the `req()` `preconditions`.
+PROVE_PRESENCE_BEFORE_ABSENCE_CHECK — Verify every absence assertion that expects an action to remove an element follows a `toBeVisible()` assertion on that element.

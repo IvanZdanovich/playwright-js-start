@@ -116,7 +116,7 @@ TARGET_ENV=qa LANGUAGE=en BROWSER=firefox npm test
 
 ```bash
 npm run report:coverage    # coverage gaps against app-structure → reports/coverage-gaps.md
-npm run report:signoff     # manual sign-off checklist from the last run → reports/signoff-report.html
+npm run report:signoff     # manual sign-off checklist from the last run → reports/*_signoff-report_*.html
 npm run report:flaky       # flaky-test analysis from the CI ledger → reports/flaky-tests.md
 ```
 

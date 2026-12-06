@@ -3,7 +3,9 @@
 Script: `scripts/generate-signoff-report.js` (template: `scripts/report-template/`)
 
 Turns executable requirements and the latest Playwright results into a branded manual-testing checklist. The output is
-`reports/signoff-report.html` (self-contained: CSS, logo and screenshots are inlined). The report is HTML only. A PDF is produced on demand from the browser with the report's **Print / Save PDF** button.
+`reports/<App>_signoff-report_<environment>_<browser>_<branch>_<commit>_<build>_<execution start>.html`, for example
+`reports/Playwright-Start_signoff-report_qa_chromium_main_d634706_1234567-1_20261126T131331Z.html`, so a downloaded
+report names the run it describes (self-contained: CSS, logo and screenshots are inlined). The report is HTML only. A PDF is produced on demand from the browser with the report's **Print / Save PDF** button.
 The report is optional; in CI it is only built when the `generate_signoff_report` input is enabled.
 
 ## How it works
@@ -59,7 +61,7 @@ The HTML report is a working checklist. Its **Print / Save PDF** button prints i
 ## Usage
 
 ```bash
-# After a local run (reads reports/results.json, writes reports/signoff-report.html)
+# After a local run (reads reports/results.json, writes reports/<App>_signoff-report_<run details>.html)
 npm run report:signoff
 
 # Point at a downloaded playwright-report-<run_number> artifact and add run context
@@ -71,19 +73,19 @@ TARGET_ENV=qa BROWSER=chromium npm run report:signoff -- \
 ## CI integration
 
 `.github/workflows/playwright-tests.yml` builds the report when it is started manually with the
-`generate_signoff_report` input (default `false`; scheduled runs skip it). After the tests, the `tests` job, even when
+`generate_signoff_report` input (default `false`; scheduled runs skip it). After the tests, the `playwright-tests` job, even when
 tests fail:
 
 1. reads `reports/results.json`, which the run's JSON reporter wrote;
 2. runs `npm run report:signoff` with `TARGET_ENV` and `BROWSER` taken from the workflow inputs;
-3. uploads `reports/signoff-report.html` as the `signoff-report-<run_number>-<run_attempt>` artifact.
+3. uploads the `reports/*_signoff-report_*.html` report as the `signoff-report-<run_number>-<run_attempt>` artifact.
 
 Set the optional repository variables `APP_NAME` and `APP_DESCRIPTION` to name the application in the report header;
 without them the report is titled "Playwright Start".
 
 For another CI system, run the same command after the test step with an "always run" condition, point `--reports`
 at the run's Playwright JSON report (screenshots are found through its attachment paths), and publish
-`reports/signoff-report.html`. Branch, commit and build are read from the CI variables listed under
+the `reports/*_signoff-report_*.html` report. Branch, commit and build are read from the CI variables listed under
 [How it works](#how-it-works).
 
 ## Branding

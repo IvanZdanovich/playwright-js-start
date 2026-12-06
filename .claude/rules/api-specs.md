@@ -53,10 +53,19 @@ KEEP_TITLES_UNIQUE — Keep titles unique within a When and prefixed with their 
 Duplicate or literal titles make the report ambiguous.
 
 STATE_REQUIREMENT_IN_TITLE — State the requirement in the Given/When/Then title, and use `req()` only to classify, link, and scope it.
-A long `note` duplicates the title, and the two versions then disagree.
+A `note` that repeats the title drifts from it, so keep `note` for the intention or limit the title cannot carry.
+
+STATE_INTENT_IN_NOTE — State the intention behind a block in the `req()` `note` when the title gives only its precondition and outcome.
+Name the risk the block guards, the rule it protects, or what it deliberately does not prove. Without it a reviewer cannot tell whether a check still matters, or whether it proves less than it seems. Leave the note out when the outcome is self-evident, such as a visible menu. The cost is a note to keep true when the block changes.
+
+SPECIFY_EDGE_CASES_NOW — Specify each valuable edge case as its own block now, and declare it with `it.skip` and a `req()` `note` naming the blocker when it cannot be automated yet.
+The specs are the single source of truth for automated and manual checks, and the sign-off report lists every skipped check for manual validation. Use `bugs` when a product defect blocks the case, and `refs` for any other blocker. A case kept only in a ticket is lost. The cost is more pending checks in the report.
+
+PICK_EDGE_CASES_BY_VALUE — Pick edge cases a user or the business could hit and notice, and leave out implementation details that no requirement asks for.
+Value means a real role, account state, failure, or boundary that changes the outcome. A check on an incidental detail, such as a field order no client reads, breaks on harmless refactors and proves nothing. The cost is a judgement call that a reviewer may challenge.
 
 RECORD_FACTS_IN_REQ — Record requirement facts with `req({ p, preconditions, refs, bugs, note })` from `playwright/support/req.js` as the second argument, not in comments.
-`req()` stores them as Playwright annotations that the lint rule and both reports read. Inline `// P1`, `// TODO`, or Jira comments are invisible to tooling.
+`req()` stores them as Playwright annotations that the lint rule and both reports read. Inline `// P1`, `// TODO`, or ticket comments are invisible to tooling.
 
 OMIT_EMPTY_REQ_FIELDS — Omit empty `req()` fields, and set `p` only for `'P1'` or `'P3'`, because `'P2'` is the default.
 Keep tickets in `refs`, tracked bugs in `bugs`, and the behaviour reason in `note`.
@@ -113,4 +122,7 @@ SOURCE_CHECK — Confirm every asserted value resolves to a constraint or named 
 ASSERT_STATUS_FIRST_CHECK — Confirm every verified response asserts `response.status` before any other expectation.
 FIND_LIST_ITEMS_BY_KEY_CHECK — Verify every array index on a response list is either part of an order assertion or replaced by a lookup on ID or name.
 REQ_METADATA_CHECK — Verify empty `req()` fields are omitted, links sit in `refs`, bugs in `bugs`, and `note` adds meaning beyond the title.
-COMMENT_CHECK — Verify no inline priority, Jira, bug, or TODO comment remains where a `req()` field should carry it.
+COMMENT_CHECK — Verify no inline priority, ticket, bug, or TODO comment remains where a `req()` field should carry it.
+STATE_INTENT_IN_NOTE_CHECK — Confirm each block whose title gives only mechanics carries a `req()` `note` stating its intention.
+SPECIFY_EDGE_CASES_NOW_CHECK — Confirm each valuable edge case of the requirement has a block, live or skipped with a `req()` `note` naming the blocker.
+PICK_EDGE_CASES_BY_VALUE_CHECK — Confirm every edge case changes an outcome a user or the business could notice.
