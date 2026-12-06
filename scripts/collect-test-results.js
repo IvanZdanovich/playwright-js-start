@@ -396,6 +396,8 @@ function main() {
 
   const aggregatedStats = { total: 0, passed: 0, failed: 0, pending: 0, skipped: 0, duration: 0 };
   const failures = [];
+  const retried = [];
+  const specDurations = {};
   let specCount = 0;
 
   for (const parsed of specs) {
@@ -406,6 +408,10 @@ function main() {
     aggregatedStats.pending += parsed.stats.pending;
     aggregatedStats.skipped += parsed.stats.skipped;
     aggregatedStats.duration += parsed.stats.duration;
+    specDurations[parsed.file] = (specDurations[parsed.file] || 0) + parsed.stats.duration;
+    for (const test of parsed.tests.filter((entry) => entry.attempts > 1)) {
+      retried.push({ file: parsed.file, context: test.context, it: test.it, attempts: test.attempts, state: test.state === 'passed' ? 'passed' : 'failed' });
+    }
 
     const firstFailure = parsed.tests.find((t) => t.state === 'failed');
     if (firstFailure) {
@@ -429,6 +435,9 @@ function main() {
     specFiles: specCount,
     stats: aggregatedStats,
     failures,
+    // Since 1.0.2, for the dashboard: tests that needed a retry, and how long each spec file ran (ms).
+    retried,
+    specDurations,
   };
 
   const newEntryLine = JSON.stringify(entry);
@@ -444,6 +453,7 @@ function main() {
   console.log(`  Tests passed:      ${aggregatedStats.passed}`);
   console.log(`  Tests failed:      ${aggregatedStats.failed}`);
   console.log(`  Tests pending:     ${aggregatedStats.pending}`);
+  console.log(`  Needed a retry:    ${retried.length}`);
   if (failures.length > 0) {
     console.log(`  First failure per failed spec file (${failures.length}):`);
     for (const f of failures) {

@@ -93,7 +93,17 @@ One JSON object per line, one line per CI run:
       "duration": 5000,
       "error": "Expected 200 but got 500"
     }
-  ]
+  ],
+  "retried": [
+    {
+      "file": "playwright/integration/ui/cart-page.ui.spec.js",
+      "context": ["CartPage: Given user on Cart page", "CartPage.STANDARD: When user removes an item"],
+      "it": "CartPage.STANDARD: Then the badge count drops",
+      "attempts": 2,
+      "state": "passed"
+    }
+  ],
+  "specDurations": { "playwright/integration/api/module.api.spec.js": 41000 }
 }
 ```
 
@@ -105,6 +115,13 @@ CI runs with no retries (`retries: 0` in `playwright.config.js`), so every failu
 flakiness shows up across runs, not inside one. A retry that passed would end the run green and keep the failure out
 of the ledger. If you enable retries, Playwright marks a test that passed on retry as `flaky` and the collector counts
 it as passed.
+
+Since 1.0.2, two fields feed the [test dashboard](dashboard.md); older runs without them are still read:
+
+- `retried`: every test that needed more than one attempt, with `state` `passed` (it passed on a retry, so it never
+  appears in `failures`) or `failed` (every attempt failed), from the attempts in the Playwright JSON report. Nothing
+  is recorded while `retries` stays at 0.
+- `specDurations`: how long each spec file ran, in milliseconds.
 
 ## Retention
 

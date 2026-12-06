@@ -110,6 +110,9 @@ jobs:
       PARALLEL_STREAMS: ${{ inputs.parallel_streams || '4' }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Full history: the dashboard dates each bug reference by the commit that added it.
+          fetch-depth: 0
       - run: npm ci
       - name: Create sensitive data from secrets
         env:
@@ -150,7 +153,14 @@ jobs:
       # have no inputs, so `!= false` builds the dashboard by default.
       - name: Build test dashboard
         if: ${{ !cancelled() && inputs.generate_dashboard != false }}
+        env:
+          # Optional repository variable, e.g. https://your-tracker/browse/{id}: links ticket and bug ids.
+          DASHBOARD_TICKET_URL: ${{ vars.DASHBOARD_TICKET_URL }}
         run: npm run dashboard:build -- --output reports/dashboard.html
+      # The run's result, new failures, retries, a probable outage and slower specs, on the run's summary page.
+      - name: Write test summary
+        if: ${{ !cancelled() && inputs.generate_dashboard != false }}
+        run: npm run dashboard:summary -- --no-fetch
       - name: Build sign-off report
         if: ${{ !cancelled() && inputs.generate_signoff_report == true }}
         run: npm run report:signoff -- --reports reports/results.json --output-dir reports

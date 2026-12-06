@@ -24,8 +24,8 @@ module.exports = defineConfig({
   fullyParallel: false,
   workers: process.env.PARALLEL_STREAMS ? Number(process.env.PARALLEL_STREAMS) : undefined,
   forbidOnly: Boolean(process.env.CI),
-  // No retries, as in the Cypress source: a failure fails the run and reaches the flaky ledger. A retry that passes
-  // would end the run green and hide the failure from the ledger, which records only final failures.
+  // No retries, as in the Cypress source: a failure fails the run. With retries above 0, a test that passes on a retry
+  // ends the run green; the CI collector still records it under `retried`, and the dashboard lists it as flaky.
   retries: 0,
   timeout: 60_000,
   expect: { timeout: TIMEOUTS.uiAssertion },

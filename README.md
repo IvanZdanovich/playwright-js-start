@@ -120,6 +120,7 @@ npm run report:signoff     # manual sign-off checklist from the last run → rep
 npm run report:flaky       # flaky-test analysis from the CI ledger → reports/flaky-tests.md
 npm run dashboard          # live test dashboard on http://127.0.0.1:4173: flaky tests, failures, coverage plan
 npm run dashboard:build    # read-only test dashboard → reports/dashboard.html (CI uploads it after every run)
+npm run dashboard:summary  # Markdown summary of the latest CI run (the GitHub job summary in CI)
 ```
 
 ## Other Commands

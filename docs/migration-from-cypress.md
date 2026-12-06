@@ -131,6 +131,12 @@ the coverage and sign-off scripts) were applied as the same patch. See [Test das
 The report template now uses the Playwright logo and palette (`scripts/report-template/logo.png` and `tokens.css`).
 Until 1.0.2 it still showed the Cypress logo and colours, which the sign-off report and the dashboard both inherited.
 
+The dashboard's second round (retries, error groups, new failures, spec durations, the job summary, ticket links,
+auto-refresh, and dated bug references) is shared the same way: `insights.js`, `references.js`, `summary.js`, and
+`config.json` in `scripts/dashboard/` are identical in both repositories. Only the retry source differs. Cypress needs
+`setupRetryRecording` in its config because mochawesome hides a retried pass; here the collector reads the attempts
+from the Playwright JSON report (`attempts` in `scripts/playwright-report-lib.js`).
+
 ## Not ported
 
 - The parallel-runner module of the scaffolder. Playwright workers and shards replace it; the CLI offers a small
