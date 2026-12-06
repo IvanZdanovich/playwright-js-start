@@ -24,9 +24,10 @@ module.exports = defineConfig({
   fullyParallel: false,
   workers: process.env.PARALLEL_STREAMS ? Number(process.env.PARALLEL_STREAMS) : undefined,
   forbidOnly: Boolean(process.env.CI),
-  // No retries, as in the Cypress source: a failure fails the run. With retries above 0, a test that passes on a retry
-  // ends the run green; the CI collector still records it under `retried`, and the dashboard lists it as flaky.
-  retries: 0,
+  // One retry in CI, none locally, as in the Cypress source. Specs run in serial mode, so a retry re-runs the whole spec
+  // file from its first test. A test that passes on its retry keeps the run green; the CI collector records it under
+  // `retried`, and the dashboard and the flaky report list it as flaky.
+  retries: process.env.CI ? 1 : 0,
   timeout: 60_000,
   expect: { timeout: TIMEOUTS.uiAssertion },
   outputDir: 'test-results',

@@ -111,16 +111,15 @@ Only the **first failure per spec file** is recorded — tests within a file run
 ones, and Playwright does not run the rest of the file after a failure. Each failure includes `file`, `context` (the
 `describe` and `context` titles), and `it` (the test title); the field names stay unchanged so older ledger lines still read.
 
-CI runs with no retries (`retries: 0` in `playwright.config.js`), so every failure fails the run and is recorded here;
-flakiness shows up across runs, not inside one. A retry that passed would end the run green and keep the failure out
-of the ledger. If you enable retries, Playwright marks a test that passed on retry as `flaky` and the collector counts
-it as passed.
+CI retries once (`retries` is 1 in `playwright.config.js` when `CI` is set; local runs do not retry). Specs run in
+serial mode, so the retry re-runs the whole spec file. A failure that also fails on the retry fails the run and is
+recorded in `failures`. A test that passes on its retry is `flaky` in the Playwright report: the run stays green, the
+collector counts the test as passed, and records it in `retried` instead.
 
 Since 1.0.2, two fields feed the [test dashboard](dashboard.md); older runs without them are still read:
 
 - `retried`: every test that needed more than one attempt, with `state` `passed` (it passed on a retry, so it never
-  appears in `failures`) or `failed` (every attempt failed), from the attempts in the Playwright JSON report. Nothing
-  is recorded while `retries` stays at 0.
+  appears in `failures`) or `failed` (every attempt failed), from the attempts in the Playwright JSON report.
 - `specDurations`: how long each spec file ran, in milliseconds.
 
 ## Retention
@@ -296,6 +295,8 @@ rate scope. The report has one title and these sections in order:
 - **Failed/Flaky Tests** — Action Required (streak or majority of the recent window failing), Flaky Tests, Consistently
   Failing Tests, Rare Failures, and Error Patterns. Suppressed tests and runs, with ticket or incident, date, branch,
   environment, and commit, are collapsed at the bottom.
+- **Passed Only on a Retry** — tests that failed and then passed on their retry, with how many recorded runs that
+  happened in. Shown once runs record `retried`.
 - **Recommendations & Next Actions** — numbered actions naming the regressed, broken, and flaky spec files.
 
 ## CI integration
