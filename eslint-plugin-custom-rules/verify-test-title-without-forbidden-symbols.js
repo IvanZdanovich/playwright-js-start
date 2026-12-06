@@ -9,7 +9,7 @@ module.exports = {
   meta: {
     type: 'problem',
     docs: {
-      description: 'verify describe and context (nested test.describe) titles do not have trailing whitespace, leading whitespace, or special characters',
+      description: 'verify describe and context titles do not have trailing whitespace, leading whitespace, or special characters',
       category: 'Best Practices',
       recommended: true,
     },

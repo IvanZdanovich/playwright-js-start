@@ -3,23 +3,25 @@
 Script: `scripts/generate-signoff-report.js` (template: `scripts/report-template/`)
 
 Turns executable requirements and the latest Playwright results into a branded manual-testing checklist. The output is
-`reports/signoff-report.html` (self-contained: CSS, logo and screenshots are inlined). The report is HTML only. A PDF is produced on demand from the browser with the report's **Print / Save PDF** button.
+`reports/<App>_signoff-report_<environment>_<browser>_<branch>_<commit>_<build>_<execution start>.html`, for example
+`reports/Playwright-Start_signoff-report_qa_chromium_main_d634706_1234567-1_20261126T131331Z.html`, so a downloaded
+report names the run it describes (self-contained: CSS, logo and screenshots are inlined). The report is HTML only. A PDF is produced on demand from the browser with the report's **Print / Save PDF** button.
 The report is optional; in CI it is only built when the `generate_signoff_report` input is enabled.
 
 ## How it works
 
 1. **Static parse** — every `playwright/**/*.spec.js` is parsed with espree, using the same block classification as
-   the lint rules and [coverage gap analysis](coverage-gap-analysis.md). Each `test.describe` and `test` contributes its
-   title path, its `.skip` / `.fixme` state (inherited by children; a `test` without a body counts as skipped) and its
+   the lint rules and [coverage gap analysis](coverage-gap-analysis.md). Each `describe`, `context`, and `it` contributes its
+   title path, its `.skip` / `.fixme` state (inherited by children; an `it` without a body counts as skipped) and its
    `req({ ... })` argument (inline, or a `const` bound to a `req()` call).
 2. **Runtime results** — the Playwright JSON report at `reports/results.json` (override with `--reports`, a file or a
    folder of JSON reports, such as reports merged from shards).
-3. **Join** — static checks and runtime tests are matched on spec file + `test.describe` titles + test title. A runtime
+3. **Join** — static checks and runtime tests are matched on spec file + `describe` and `context` titles + test title. A runtime
    `passed` / `failed` / `skipped` state wins. A test with no result (a serial spec stopped by an earlier failure, or
    a failed hook) is shown as `Not Executed`, with the reason on hover. Template-literal titles (`${...}`) match the runtime
    title they evaluate to; a runtime test that matches no static check, or more than one, is listed on its own.
    A check's `refs`, `bugs` and `preconditions` are combined with those of its enclosing blocks; other `req` fields of
-   an inner block override the outer ones. A `test.describe` block's own `req()` is shown on its heading.
+   an inner block override the outer ones. A `describe` or `context` block's own `req()` is shown on its heading.
 4. **Scope** — when reports exist, only the executed spec files are included; with no reports every spec is listed as
    a blank checklist.
 5. **Metadata** — branch, commit and build come from the CI variables used by `collect-test-results.js` (Azure DevOps,
@@ -39,7 +41,7 @@ The report is optional; in CI it is only built when the `generate_signoff_report
   `req()` refs and bugs (merged from enclosing blocks) and timestamp. Screenshots are the PNG attachments Playwright
   records on the failed test (`screenshot: 'only-on-failure'`), inlined from `test-results/`.
 - **Specification Details** — per spec, a console-like check list with a pill per check with its automated result
-  (`Passed`, `Failed`, `Skipped`, `Not Executed`; hover `Not Executed` for why). Each `test.describe` title appears once as an indented heading over its checks. Every
+  (`Passed`, `Failed`, `Skipped`, `Not Executed`; hover `Not Executed` for why). Each `describe` and `context` title appears once as an indented heading over its checks. Every
   failed, skipped or not executed check has a manual result box (blank = not checked, green tick = passed, red cross = failed), followed by a notes field and a sign-off block (tested by, date,
   signature).
 
@@ -59,7 +61,7 @@ The HTML report is a working checklist. Its **Print / Save PDF** button prints i
 ## Usage
 
 ```bash
-# After a local run (reads reports/results.json, writes reports/signoff-report.html)
+# After a local run (reads reports/results.json, writes reports/<App>_signoff-report_<run details>.html)
 npm run report:signoff
 
 # Point at a downloaded playwright-report-<run_number> artifact and add run context
@@ -71,19 +73,19 @@ TARGET_ENV=qa BROWSER=chromium npm run report:signoff -- \
 ## CI integration
 
 `.github/workflows/playwright-tests.yml` builds the report when it is started manually with the
-`generate_signoff_report` input (default `false`; scheduled runs skip it). After the tests, the `tests` job, even when
+`generate_signoff_report` input (default `false`; scheduled runs skip it). After the tests, the `playwright-tests` job, even when
 tests fail:
 
 1. reads `reports/results.json`, which the run's JSON reporter wrote;
 2. runs `npm run report:signoff` with `TARGET_ENV` and `BROWSER` taken from the workflow inputs;
-3. uploads `reports/signoff-report.html` as the `signoff-report-<run_number>-<run_attempt>` artifact.
+3. uploads the `reports/*_signoff-report_*.html` report as the `signoff-report-<run_number>-<run_attempt>` artifact.
 
 Set the optional repository variables `APP_NAME` and `APP_DESCRIPTION` to name the application in the report header;
 without them the report is titled "Playwright Start".
 
 For another CI system, run the same command after the test step with an "always run" condition, point `--reports`
 at the run's Playwright JSON report (screenshots are found through its attachment paths), and publish
-`reports/signoff-report.html`. Branch, commit and build are read from the CI variables listed under
+the `reports/*_signoff-report_*.html` report. Branch, commit and build are read from the CI variables listed under
 [How it works](#how-it-works).
 
 ## Branding

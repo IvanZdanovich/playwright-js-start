@@ -1,6 +1,6 @@
 /**
  * ESLint Rule: prevent-examples-loops
- * Inside test.describe and test bodies (not hooks), flags loops over data-shaped operands. A loop over example data
+ * Inside describe, context, and it bodies (not hooks), flags loops over data-shaped operands. A loop over example data
  * turns one test into many hidden cases; pick one randomized value in the examples file instead.
  */
 const { callKind, isSpecFile } = require('./_test-blocks.js');

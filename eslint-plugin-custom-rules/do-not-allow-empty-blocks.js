@@ -8,7 +8,7 @@ module.exports = {
   meta: {
     type: 'problem',
     docs: {
-      description: 'disallow empty test and nested test.describe (context) blocks; skipped tests may stay empty as coverage placeholders',
+      description: 'disallow empty it and context blocks; skipped it blocks may stay empty as coverage placeholders',
       category: 'Best Practices',
       recommended: true,
     },
@@ -29,7 +29,7 @@ module.exports = {
         if (!callback) {
           context.report({ node, message: 'Test or context block without a body is not allowed.' });
         } else if (isEmptyBody(callback)) {
-          context.report({ node, message: 'Empty test or context block is not allowed.' });
+          context.report({ node, message: 'Empty it or context block is not allowed.' });
         }
       },
     };

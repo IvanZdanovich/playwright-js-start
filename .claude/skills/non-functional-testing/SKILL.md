@@ -16,7 +16,7 @@ Forward coverage alone misses the quality rule that nobody asserted.
 EMBED_CHECKS_IN_FLOWS — Embed non-functional checks in functional automation as guarded assertions, not in a separate suite.
 A quality rule kept outside the flow that exercises it drifts from that flow. The cost is a guard in every check.
 
-ISOLATE_IN_OWN_TEST — Isolate each non-functional assertion in its own spec-declared `test` block.
+ISOLATE_IN_OWN_TEST — Isolate each non-functional assertion in its own spec-declared `it` block.
 Otherwise a slow response fails the same verdict as a wrong response and breaks the functional flow.
 
 GATE_TIMING_CHECKS_OFF — Gate timing and environment-sensitive checks off by default and run them in a dedicated CI stage.
@@ -36,11 +36,11 @@ A guard at every call site is forgotten in at least one of them.
 IMPORT_THRESHOLDS — Import limits from frozen constraint exports such as `PERF.MAX_RESPONSE_MS` and `SECURITY.SENSITIVE_FIELDS`.
 A hardcoded threshold drifts from the agreed limit without anyone noticing.
 
-DECLARE_TESTS_IN_SPECS — Declare `test.describe` and `test` blocks in specs only, and keep commands to guarded assertions.
+DECLARE_TESTS_IN_SPECS — Declare `describe`, `context`, and `it` blocks in specs only, and keep commands to guarded assertions.
 Playwright collects tests when the spec file loads, so a test declared inside a command call throws.
 
-SHAPE_NFR_WHEN — Shape coverage as a spec-declared nested `test.describe('... — non-functional')` with focused `test` blocks that call guarded `nfr__` commands.
-The suffix lets a reader and a report tell quality failures from functional ones.
+SHAPE_NFR_WHEN — Shape coverage as a spec-declared nested `context` whose title names the requirement in its middle segment, such as `Page.Performance.USER_ROLE`, with focused `it` blocks that call guarded `nfr__` commands.
+The segment lets a reader and a report tell quality failures from functional ones and group one requirement across pages.
 
 FAIL_WITH_MESSAGE — Fail with an `expect(value, message)` assertion that carries a descriptive message.
 A bare assertion failure gives no hint which quality rule broke.
@@ -119,5 +119,5 @@ Those need their own tools, and functional specs cannot run them reliably.
 COVERAGE_CHECK — Verify security and performance When blocks exist for every endpoint named by the requirement, changed flow, or risk note.
 THRESHOLD_CHECK — Confirm every threshold is imported from constraints and none is a copied literal.
 AUTH_CHECK — Verify every protected endpoint is tested with invalid and missing tokens.
-ISOLATION_CHECK — Confirm non-functional assertions sit in spec-declared `test` blocks, commands declare no `test.describe` or `test`, and functional flow is unaffected.
+ISOLATION_CHECK — Confirm non-functional assertions sit in spec-declared `it` blocks, commands declare no `describe`, `context`, or `it`, and functional flow is unaffected.
 SCOPE_CHECK — Verify the checks stay within functional automation and overlap no load or penetration test.

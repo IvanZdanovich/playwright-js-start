@@ -4,7 +4,7 @@ module.exports = {
   meta: {
     type: 'problem',
     docs: {
-      description: 'disallow duplicated describe and context (nested test.describe) titles within one spec file',
+      description: 'disallow duplicated describe and context titles within one spec file',
       category: 'Best Practices',
       recommended: true,
     },

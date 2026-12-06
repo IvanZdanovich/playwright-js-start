@@ -99,7 +99,7 @@ One JSON object per line, one line per CI run:
 
 Only the **first failure per spec file** is recorded — tests within a file run in serial mode and depend on previous
 ones, and Playwright does not run the rest of the file after a failure. Each failure includes `file`, `context` (the
-`test.describe` titles), and `it` (the test title); the field names stay unchanged so older ledger lines still read.
+`describe` and `context` titles), and `it` (the test title); the field names stay unchanged so older ledger lines still read.
 
 CI runs with no retries (`retries: 0` in `playwright.config.js`), so every failure fails the run and is recorded here;
 flakiness shows up across runs, not inside one. A retry that passed would end the run green and keep the failure out
@@ -179,7 +179,9 @@ back to all runs so the report is never empty.
 
 Known or reviewed failures can be suppressed from the actionable report sections so the report stays focused on real
 regressions. Test suppressions move matching failures to a dedicated section at the bottom of
-`reports/flaky-tests.md`. Run suppressions exclude compromised CI runs from all analysis stats.
+`reports/flaky-tests.md`. A suppressed test failure still counts as failed in the pass rates and in Run History, where
+each run notes how many of its failures are suppressed: suppression hides a failure from the actionable lists, it does
+not make the spec pass. Run suppressions exclude compromised CI runs from all analysis stats.
 
 **Why suppress** — a failure linked to a tracked ticket (backend bug, environment instability, pending feature) clutters
 the "Action Required" and "Flaky" sections. Suppressing it signals "reviewed, not actionable right now" without losing
@@ -205,19 +207,19 @@ recur. If the test fails again after that date, the suppression lapses and all o
 
 ```bash
 # Add test suppressions — shows unsuppressed failures, multi-select, prompts for ticket/reason/expiry
-npm run report:suppress
+npm run report:flaky:suppress
 
 # Remove test suppressions — shows current entries, multi-select to unsuppress
-npm run report:unsuppress
+npm run report:flaky:unsuppress
 
 # Add run suppressions — shows recent ledger runs, multi-select, prompts for incident/reason
-npm run report:suppress-run
+npm run report:flaky:suppress-run
 
 # Remove run suppressions — shows current run entries, multi-select to restore
-npm run report:unsuppress-run
+npm run report:flaky:unsuppress-run
 
 # Review — cleans expired test entries, shows status summary, offers test/run add/remove
-npm run report:review
+npm run report:flaky:review
 ```
 
 Select tests or runs that share a common reason and ticket in one session. Run again for a different group.
@@ -275,7 +277,7 @@ rate scope. The report has one title and these sections in order:
 
 ## CI integration
 
-`.github/workflows/playwright-tests.yml` collects results after every run, in the `tests` job right after the tests:
+`.github/workflows/playwright-tests.yml` collects results after every run, in the `playwright-tests` job right after the tests:
 
 ```bash
 node scripts/collect-test-results.js --reports reports/results.json

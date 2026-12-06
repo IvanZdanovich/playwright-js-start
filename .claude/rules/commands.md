@@ -81,6 +81,9 @@ The name tells the spec reader that the call is a check. Other commands act and 
 IMPORT_ASSERTION_BOUNDARIES — Import constraint constants for boundary values used inside command assertions.
 A copied literal drifts from the constraint when the rule changes.
 
+IMPORT_BUSINESS_VALUES — Import a status id, access level, or other enum the product fixes from its constraint file, never a literal in the command.
+A literal in the command drifts from the constraint that examples and specs read. The cost is one import for each value.
+
 # Validation
 
 EXTRACT_ONLY_REPEATED_SEQUENCES_CHECK — Verify each command wraps a multi-step flow, a multi-assertion check, or shared setup or teardown, and not a single action.
@@ -94,3 +97,4 @@ MATCH_TEXT_THROUGH_L10N_CHECK — Confirm no UI command compares or chooses a vi
 WAIT_ON_RESPONSE_OR_STATE_CHECK — Run `npm run lint` and confirm `playwright/no-wait-for-timeout` reports nothing.
 RETURN_RESULT_TO_SPEC_CHECK — Verify no command writes into an array or object the spec passed in.
 NAMING_LINT_CHECK — Run `npm run lint` and confirm `custom/verify-api-command-naming` and `custom/verify-ui-command-naming` report nothing.
+IMPORT_BUSINESS_VALUES_CHECK — Confirm no command holds a literal status id, access level, or other enum that a constraint owns.

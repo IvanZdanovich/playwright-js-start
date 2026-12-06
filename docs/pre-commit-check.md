@@ -14,7 +14,9 @@ generated assets are stale, guidance cites something that does not exist, a spec
 - Only staged JS/TS files are linted. The script reads `git diff --cached --name-only --diff-filter=ACM`, excludes
   `.d.ts` files and ignored build/report directories, then resolves the remaining paths from the repo root. With no
   staged JS/TS files, the hook exits successfully.
-- ESLint runs once with `fix: true` on those staged files.
+- A file with unstaged changes is partially staged. It is linted as committed (its staged content) without `fix`, and the
+  hook lists it so you fix and stage it yourself. Cross-file rules read the index, not untracked or unstaged files.
+- ESLint runs once with `fix: true` on the other staged files.
 - `ESLint.outputFixes()` writes fixable changes to disk.
 - Files changed by auto-fix are re-staged with `git add -- <file...>` so the commit contains the fixed content.
 - The remaining ESLint output prints in `stylish` format with clickable `file:line:col` references.
@@ -56,7 +58,7 @@ from structural custom rules and need source edits.
 
 - `custom/verify-test-title-against-structure` usually resolves with `npm run lint`, which runs with `--fix` and updates
   `eslint-plugin-custom-rules/app-structure/{components,modules,workflows}.json` from current titles.
-- `custom/verify-test-title-pattern` resolves by renaming the flagged `test.describe` or `test` title to the
+- `custom/verify-test-title-pattern` resolves by renaming the flagged `describe`, `context`, or `it` title to the
   expected Given/When/Then form.
 - `custom/verify-spec-file-paths` resolves by renaming or moving the flagged file so it matches its folder, or by
   renaming a work-in-progress spec to `*.spec.skip.js`.
@@ -66,7 +68,7 @@ Recommended recovery path:
 
 ```bash
 npm run lint
-git add .
+git add <fixed files>   # not `git add .`, which also stages hunks left out of a partial commit
 git commit -m "your message"
 ```
 

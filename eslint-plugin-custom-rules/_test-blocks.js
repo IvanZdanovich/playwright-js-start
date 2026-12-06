@@ -1,16 +1,26 @@
 /**
- * Classifies Playwright test calls into the three requirement levels the rules check:
+ * Classifies spec calls into the three requirement levels the rules check. Specs use the keywords exported by
+ * `playwright/support/fixtures.js`:
  *
- *   test.describe(...) at the top of the file   → 'describe'  (Given)
- *   test.describe(...) nested in another one    → 'context'   (When)
- *   test(...), test.skip/only/fixme/fail(title) → 'it'        (Then)
- *   test.beforeAll/afterAll/beforeEach/afterEach → 'hook'
+ *   describe(...) at the top of the file          → 'describe'  (Given)
+ *   context(...) nested in a describe              → 'context'   (When)
+ *   it(...), it.skip/only/fixme/fail(title)        → 'it'        (Then)
+ *   before/after/beforeEach/afterEach(...)         → 'hook'
  *
- * `test.describe.configure(...)`, `test.use(...)`, `test.step(...)`, and a conditional `test.skip(condition)`
- * without a title are not blocks and return null.
+ * The level comes from the nesting depth, not the keyword, so a misplaced keyword is still classified and
+ * `custom/enforce-block-keywords` reports it. Playwright's own spelling (`test.describe`, `test(...)`,
+ * `test.beforeAll`) is classified the same way, so that rule can report and fix it.
+ *
+ * `describe.configure(...)`, `test.use(...)`, `test.step(...)`, and a conditional `it.skip(condition)` without a title
+ * are not blocks and return null.
  */
 const MODIFIERS = new Set(['skip', 'only', 'fixme', 'fail', 'serial', 'parallel']);
 const HOOKS = new Set(['beforeAll', 'afterAll', 'beforeEach', 'afterEach']);
+/** Spec keyword → Playwright hook it stands for. */
+const HOOK_KEYWORDS = { before: 'beforeAll', after: 'afterAll', beforeEach: 'beforeEach', afterEach: 'afterEach' };
+/** Playwright hook → spec keyword. */
+const KEYWORD_FOR_HOOK = Object.fromEntries(Object.entries(HOOK_KEYWORDS).map(([keyword, hook]) => [hook, keyword]));
+const DESCRIBE_KEYWORDS = new Set(['describe', 'context']);
 const TEST_OBJECT = 'test';
 
 /** Returns the dotted callee path, e.g. ['test', 'describe', 'skip'], or null. */
@@ -31,25 +41,41 @@ function hasTitle(node) {
   return Boolean(arg) && (arg.type === 'Literal' ? typeof arg.value === 'string' : arg.type === 'TemplateLiteral');
 }
 
-/** Raw call kind without depth: 'describe' | 'it' | 'hook' | null, plus the modifier. */
-function callKind(node) {
-  if (!node || node.type !== 'CallExpression') return null;
-  const parts = calleePath(node.callee);
-  if (!parts || parts[0] !== TEST_OBJECT) return null;
-  const [, second, third] = parts;
-
-  if (parts.length === 1) return hasTitle(node) ? { kind: 'it', modifier: null } : null;
-  if (second === 'describe') {
-    if (parts.length === 2) return { kind: 'describe', modifier: null };
-    if (parts.length === 3 && MODIFIERS.has(third) && hasTitle(node)) return { kind: 'describe', modifier: third };
-    return null;
-  }
-  if (parts.length === 2 && HOOKS.has(second)) return { kind: 'hook', modifier: second };
-  if (parts.length === 2 && MODIFIERS.has(second) && hasTitle(node)) return { kind: 'it', modifier: second };
+/** `describe` / `it` call shape after the keyword: [] or [modifier] with a title. */
+function blockKind(kind, rest, node) {
+  if (rest.length === 0) return kind === 'it' && !hasTitle(node) ? null : { kind, modifier: null };
+  if (rest.length === 1 && MODIFIERS.has(rest[0]) && hasTitle(node)) return { kind, modifier: rest[0] };
   return null;
 }
 
-/** Number of enclosing `test.describe` blocks around `node`. */
+/** Playwright's spelling: test(...), test.skip(...), test.describe(...), test.beforeAll(...). */
+function playwrightKind(rest, node) {
+  const [first, ...others] = rest;
+  if (first === undefined) return blockKind('it', [], node);
+  if (first === 'describe') return blockKind('describe', others, node);
+  if (others.length === 0 && HOOKS.has(first)) return { kind: 'hook', modifier: first };
+  return others.length === 0 ? blockKind('it', [first], node) : null;
+}
+
+/**
+ * Raw call kind without depth: { kind: 'describe' | 'it' | 'hook', modifier, keyword } or null. `keyword` is the
+ * name the call starts with (`describe`, `context`, `it`, `before`, ..., or `test`); a hook's modifier is the
+ * Playwright hook name (`beforeAll`, ...).
+ */
+function callKind(node) {
+  if (!node || node.type !== 'CallExpression') return null;
+  const parts = calleePath(node.callee);
+  if (!parts) return null;
+  const [keyword, ...rest] = parts;
+  let kind = null;
+  if (keyword === TEST_OBJECT) kind = playwrightKind(rest, node);
+  else if (DESCRIBE_KEYWORDS.has(keyword)) kind = blockKind('describe', rest, node);
+  else if (keyword === 'it') kind = blockKind('it', rest, node);
+  else if (rest.length === 0 && HOOK_KEYWORDS[keyword]) kind = { kind: 'hook', modifier: HOOK_KEYWORDS[keyword] };
+  return kind && { ...kind, keyword };
+}
+
+/** Number of enclosing `describe` / `context` blocks around `node`. */
 function describeDepth(node, sourceCode) {
   return sourceCode.getAncestors(node).filter((ancestor) => callKind(ancestor)?.kind === 'describe').length;
 }
@@ -83,7 +109,7 @@ function getNodeTitle(node) {
 }
 
 /**
- * Spec rules apply only to Playwright spec files. Other files may call a function named `test` too, such as
+ * Spec rules apply only to Playwright spec files. Other files may call functions named `describe`, `it`, or `test` too, such as
  * `node:test` suites in `bin/__tests__/`, and their titles are not requirements.
  */
 const SPEC_FILE = /[\\/]playwright[\\/](integration|e2e)[\\/].*\.spec\.js$/;
@@ -91,4 +117,4 @@ function isSpecFile(filename) {
   return SPEC_FILE.test(filename || '');
 }
 
-module.exports = { classify, callKind, callbackOf, getNodeTitle, calleePath, isSpecFile };
+module.exports = { classify, callKind, callbackOf, getNodeTitle, calleePath, isSpecFile, describeDepth, KEYWORD_FOR_HOOK };

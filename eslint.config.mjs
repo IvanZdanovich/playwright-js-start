@@ -7,6 +7,8 @@ import customPlugin from './eslint-plugin-custom-rules/index.js';
 // Enable every custom rule registered in the plugin's index.js so the config can never drift out of sync with the
 // registered rule set. Rules default to 'error'; list only the exceptions here.
 const customRuleSeverityOverrides = {
+  // A warning, so a project that took only the lint rules and imports @playwright/test is told, not blocked.
+  'enforce-block-keywords': 'warn',
   'find-unused-examples': 'warn',
   'verify-req-config': 'warn',
 };
@@ -48,14 +50,19 @@ export default [
   {
     files: ['playwright/**/*.js'],
     ...playwright.configs['flat/recommended'],
+    // Specs use the keywords exported by playwright/support/fixtures.js; map them to the Playwright functions they are.
+    settings: { playwright: { globalAliases: { test: ['it'], describe: ['context'], beforeAll: ['before'], afterAll: ['after'] } } },
     rules: {
       ...playwright.configs['flat/recommended'].rules,
       // Skipped tests are deliberate coverage markers for not-yet-automated or bug-blocked requirements.
       'playwright/no-skipped-test': 'off',
       // Empty test.skip placeholders are deliberate; custom/do-not-allow-empty-blocks guards every other test body.
       'playwright/expect-expect': 'off',
-      // Layout is owned by custom/enforce-spec-blank-lines (no blank line between tests, one before a nested describe).
+      // Layout is owned by custom/enforce-spec-blank-lines (no blank line between tests, one before a context).
       'playwright/consistent-spacing-between-blocks': 'off',
+      // Reads hook names from `test.<hook>` only, so it counts bare `before` and `after` as one hook.
+      // custom/enforce-block-keywords reports duplicate hooks instead.
+      'playwright/no-duplicate-hooks': 'off',
       'playwright/missing-playwright-await': 'error',
       'playwright/no-wait-for-timeout': 'error',
       'playwright/no-networkidle': 'error',

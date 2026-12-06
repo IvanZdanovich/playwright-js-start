@@ -7,7 +7,7 @@ import { restfulBooker__getAuthToken__POST } from '../commands/api/restful-booke
  * Fixtures exist only for resources with a lifecycle (setup, teardown, per-worker caching).
  * Plain data (constraints, examples, selectors, l10n, urls) is imported; actions are imported command functions.
  *
- * Both fixtures are worker-scoped so `test.beforeAll` / `test.afterAll` can use them for setup and cleanup.
+ * Both fixtures are worker-scoped so `before` / `after` hooks can use them for setup and cleanup.
  */
 export const test = base.extend({
   /** API client shared by every test and hook in the worker. */
@@ -36,5 +36,18 @@ export const test = base.extend({
     { scope: 'worker' },
   ],
 });
+
+/**
+ * Spec keywords. They are Playwright's own functions under Mocha names, so each level of a requirement reads as
+ * Given/When/Then: `describe` (Given), `context` (When), `it` (Then). Modifiers and fixtures work as on `test`:
+ * `it.skip`, `describe.configure`, `before(async ({ browser }) => ...)`.
+ */
+export const describe = test.describe;
+export const context = test.describe;
+export const it = test;
+export const before = test.beforeAll;
+export const after = test.afterAll;
+export const beforeEach = test.beforeEach;
+export const afterEach = test.afterEach;
 
 export { expect };

@@ -1,7 +1,7 @@
 /**
  * ESLint rule: verify-req-config
  *
- * When a `test()` / `test.describe()` block (including .skip, .only, .fixme variants) passes requirement metadata as
+ * When an `it()` / `describe()` / `context()` block (including .skip, .only, .fixme variants) passes requirement metadata as
  * its second argument through `req({...})` from `playwright/support/req.js`, validates every field of that object.
  * `req()` is optional. A Cypress-style `{ req: {...} }` details object is reported: Playwright ignores it.
  *
@@ -15,11 +15,11 @@
  * Any field name other than the five above is reported as unknown.
  *
  * Valid examples:
- *   test('title', req({ p: 'P1' }), async () => {})
- *   test('title', req({ p: 'P1', preconditions: ['booking created via POST'] }), async () => {})
- *   test('title', req({ bugs: ['BUG-BOOKING-002'] }), async () => {})
- *   test('title', req({ refs: ['https://jira.example.com/browse/PROJ-123'] }), async () => {})
- *   test.describe('title', req({ note: 'asserts current behaviour pending BUG-BOOKING-002 fix' }), () => {})
+ *   it('title', req({ p: 'P1' }), async () => {})
+ *   it('title', req({ p: 'P1', preconditions: ['booking created via POST'] }), async () => {})
+ *   it('title', req({ bugs: ['BUG-BOOKING-002'] }), async () => {})
+ *   it('title', req({ refs: ['https://jira.example.com/browse/PROJ-123'] }), async () => {})
+ *   context('title', req({ note: 'asserts current behaviour pending BUG-BOOKING-002 fix' }), () => {})
  */
 const { classify, isSpecFile } = require('./_test-blocks.js');
 
@@ -27,7 +27,7 @@ module.exports = {
   meta: {
     type: 'problem',
     docs: {
-      description: 'When req({...}) is passed to a test or test.describe block, validates p, preconditions, refs, bugs and rejects unknown fields',
+      description: 'When req({...}) is passed to a describe, context, or it block, validates p, preconditions, refs, bugs and rejects unknown fields',
       category: 'Best Practices',
       recommended: true,
     },
