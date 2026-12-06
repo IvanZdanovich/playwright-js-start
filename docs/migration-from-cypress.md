@@ -120,6 +120,14 @@ Not ported from 2.10.1: the screenshot matching for failed Cypress hooks (Playwr
 result), and the advice to give an action-only `context` a skipped `it`. Playwright runs no hook of a group whose tests
 are all skipped, so the rules here ask for an `it` that runs.
 
+## Test dashboard (cypress-start 2.10.2)
+
+The dashboard was built in cypress-start (branch `feature/update-2.10.2`) and ported here unchanged except for one
+constant: `LOCAL_RUN` in `scripts/dashboard/model.js` names the local results (`reports/results.json` and its
+attached screenshots here, the mochawesome reports there). The page, server, actions, and static build are identical,
+and the shared modules it introduced (`scripts/ledger-lib.js`, `scripts/flaky-suppressions-lib.js`, and the exports of
+the coverage and sign-off scripts) were applied as the same patch. See [Test dashboard](dashboard.md).
+
 ## Not ported
 
 - The parallel-runner module of the scaffolder. Playwright workers and shards replace it; the CLI offers a small

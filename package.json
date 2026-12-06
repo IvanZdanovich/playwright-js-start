@@ -59,7 +59,9 @@
     "report:flaky:unsuppress-run": "node scripts/manage-flaky-suppressions.js --remove-runs",
     "report:flaky:review": "node scripts/manage-flaky-suppressions.js --review",
     "report:signoff": "node scripts/generate-signoff-report.js",
-    "test:cli": "node --test 'bin/__tests__/*.test.js'"
+    "test:cli": "node --test 'bin/__tests__/*.test.js'",
+    "dashboard": "node scripts/dashboard/server.js",
+    "dashboard:build": "node scripts/dashboard/build.js"
   },
   "author": "Ivan Zdanovich",
   "license": "MIT",

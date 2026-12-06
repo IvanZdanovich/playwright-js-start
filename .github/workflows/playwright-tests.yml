@@ -58,6 +58,10 @@ on:
         description: 'Generate the HTML sign-off report after tests'
         default: false
         type: boolean
+      generate_dashboard:
+        description: 'Build the read-only test dashboard after tests'
+        default: true
+        type: boolean
       run_tests:
         description: 'Run Playwright tests'
         default: true
@@ -142,6 +146,11 @@ jobs:
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           node scripts/collect-test-results.js --reports reports/results.json
+      # Runs after "Register flaky tests", so the CI history it fetches includes this run. Pushes and scheduled runs
+      # have no inputs, so `!= false` builds the dashboard by default.
+      - name: Build test dashboard
+        if: ${{ !cancelled() && inputs.generate_dashboard != false }}
+        run: npm run dashboard:build -- --output reports/dashboard.html
       - name: Build sign-off report
         if: ${{ !cancelled() && inputs.generate_signoff_report == true }}
         run: npm run report:signoff -- --reports reports/results.json --output-dir reports
@@ -153,6 +162,14 @@ jobs:
           path: |
             reports/
             test-results/
+          retention-days: 30
+      - name: Upload test dashboard
+        if: ${{ !cancelled() && inputs.generate_dashboard != false }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-dashboard-${{ github.run_number }}-${{ github.run_attempt }}
+          path: reports/dashboard.html
+          if-no-files-found: warn
           retention-days: 30
       - name: Upload sign-off report
         if: ${{ !cancelled() && inputs.generate_signoff_report == true }}

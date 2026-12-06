@@ -44,7 +44,7 @@ export default [
     languageOptions: { sourceType: 'commonjs' },
   },
   {
-    files: ['scripts/report-template/**/*.js'],
+    files: ['scripts/report-template/**/*.js', 'scripts/dashboard/app.js'],
     languageOptions: { globals: { ...globals.browser } },
   },
   {

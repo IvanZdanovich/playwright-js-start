@@ -118,6 +118,8 @@ TARGET_ENV=qa LANGUAGE=en BROWSER=firefox npm test
 npm run report:coverage    # coverage gaps against app-structure → reports/coverage-gaps.md
 npm run report:signoff     # manual sign-off checklist from the last run → reports/*_signoff-report_*.html
 npm run report:flaky       # flaky-test analysis from the CI ledger → reports/flaky-tests.md
+npm run dashboard          # live test dashboard on http://127.0.0.1:4173: flaky tests, failures, coverage plan
+npm run dashboard:build    # read-only test dashboard → reports/dashboard.html (CI uploads it after every run)
 ```
 
 ## Other Commands
@@ -125,7 +127,7 @@ npm run report:flaky       # flaky-test analysis from the CI ledger → reports/
 ```bash
 npm run lint               # ESLint with auto-fix
 npm run test:rules         # custom lint rule tests
-npm run test:scripts       # spec reporter tests
+npm run test:scripts       # spec reporter and dashboard tests
 npm run validate           # guidance and docs reference only existing things
 npm run l10n -- help       # localization CLI
 npm run colours -- help    # colour theme CLI
@@ -144,6 +146,7 @@ npm run colours -- help    # colour theme CLI
 - [Coverage gap analysis](docs/coverage-gap-analysis.md)
 - [Flaky test analysis](docs/flaky-test-analysis.md)
 - [Sign-off report](docs/signoff-report.md)
+- [Test dashboard](docs/dashboard.md)
 - [Custom ESLint rules](docs/eslint-custom-rules.md)
 - [Pre-commit check](docs/pre-commit-check.md)
 - [Git strategy](docs/git-strategy.md)
