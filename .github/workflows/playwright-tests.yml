@@ -95,6 +95,8 @@ jobs:
       - run: npm run test:rules
       - run: npm run test:scripts
       - run: npm run validate
+      - name: Check bug references
+        run: npm run check:references
 
   # The Playwright suite against the live demo apps: integration API, integration UI, and E2E UI projects.
   playwright-tests:

@@ -32,7 +32,8 @@ module.exports = defineConfig({
   expect: { timeout: TIMEOUTS.uiAssertion },
   outputDir: 'test-results',
   // spec-reporter prints each file as a describe/context/it tree; pass --reporter=list for live per-test lines.
-  reporter: [['./scripts/spec-reporter.js'], ['json', { outputFile: 'reports/results.json' }], ['html', { outputFolder: 'reports/html', open: 'never' }]],
+  // local-run-reporter saves each local run for the dashboard's Local runs tab, after the JSON report is written.
+  reporter: [['./scripts/spec-reporter.js'], ['json', { outputFile: 'reports/results.json' }], ['html', { outputFolder: 'reports/html', open: 'never' }], ['./scripts/local-run-reporter.js']],
   use: {
     baseURL: environment.baseUrl,
     testIdAttribute: 'data-test',

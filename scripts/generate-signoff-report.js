@@ -190,13 +190,13 @@ function checkKey(file, suitePath, title) {
   return [file, ...suitePath, title].join(' › ');
 }
 
-function readRuntimeResults() {
+function readRuntimeResults(reportsPath = REPORTS_PATH) {
   const runtime = { tests: new Map(), starts: [], reportCount: 0 };
-  if (!fs.existsSync(REPORTS_PATH)) {
-    console.warn(`  WARNING: report not found: ${REPORTS_PATH}`);
+  if (!fs.existsSync(reportsPath)) {
+    console.warn(`  WARNING: report not found: ${reportsPath}`);
     return runtime;
   }
-  const specs = readPlaywrightReports(REPORTS_PATH);
+  const specs = readPlaywrightReports(reportsPath);
   runtime.reportCount = specs.length;
   for (const spec of specs) {
     if (spec.startTime) runtime.starts.push(spec.startTime);
@@ -465,9 +465,13 @@ function buildMetadata(runtime) {
   };
 }
 
-function buildModel() {
+/**
+ * The report model of one local run. The path defaults to the command-line flag; the dashboard passes the report of an
+ * archived run (see local-runs-lib.js).
+ */
+function buildModel({ reportsPath = REPORTS_PATH } = {}) {
   const staticSpecs = parseStaticSpecs();
-  const runtime = readRuntimeResults();
+  const runtime = readRuntimeResults(reportsPath);
   const executedFiles = new Set([...runtime.tests.values()].map((test) => test.file));
   const files = executedFiles.size ? [...executedFiles] : [...staticSpecs.keys()];
   const specs = files.map((file) => buildSpec(file, joinChecks(file, staticSpecs.get(file) || [], runtime))).sort(compareSpecs);

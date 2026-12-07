@@ -44,7 +44,7 @@ describe('CartPage: Given STANDARD user on Cart page and no products are added t
       await expect(page.locator(cartPage.continueShopping)).toBeVisible();
       await expect(page.locator(cartPage.continueShopping)).toBeEnabled();
     });
-    it('CartPage.STANDARD: Then Checkout button is displayed', async () => {
+    it('CartPage.STANDARD: Then Checkout button is displayed', req({ bugs: ['BUG-CART-001'], note: 'Asserts the current behaviour: the button is enabled on an empty cart, though it should be disabled.' }), async () => {
       await expect(page.locator(cartPage.checkout)).toHaveText(l10n['cartPage.checkout']);
       await expect(page.locator(cartPage.checkout)).toBeVisible();
       await expect(page.locator(cartPage.checkout)).toBeEnabled();

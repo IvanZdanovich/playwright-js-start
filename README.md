@@ -24,6 +24,8 @@ npx playwright-js-start my-project
   Answers can be piped, for example `printf '2\ny\nn\n…' | npx playwright-js-start .`.
 - **Update** in an existing project applies the latest template, removes files the template dropped, and keeps your
   credentials and project data files. A `.playwright-start-manifest.json` file records what the template installed.
+  It also moves an older `scripts/flaky-suppressions.json` into the specs and then removes the one-time migration
+  script; see [Flaky test analysis](docs/flaky-test-analysis.md#migrating-from-flaky-suppressionsjson).
 
 Set `PLAYWRIGHT_START_TEMPLATE_URL` to scaffold from a fork or a local clone. In the template repository the CLI lives
 in `bin/` and its tests run with `node --test 'bin/__tests__/*.test.js'`; scaffolded projects do not include it.
@@ -32,6 +34,7 @@ in `bin/` and its tests run with `node --test 'bin/__tests__/*.test.js'`; scaffo
 
 ```bash
 npm install
+npm run report:flaky:migrate   # once: removes the one-time migration script, after moving any older flaky-suppressions.json
 npx playwright install --with-deps chromium
 cp playwright/sensitive-data/env-users.example.json playwright/sensitive-data/dev-users.json
 npm test
@@ -118,9 +121,11 @@ TARGET_ENV=qa LANGUAGE=en BROWSER=firefox npm test
 npm run report:coverage    # coverage gaps against app-structure → reports/coverage-gaps.md
 npm run report:signoff     # manual sign-off checklist from the last run → reports/*_signoff-report_*.html
 npm run report:flaky       # flaky-test analysis from the CI ledger → reports/flaky-tests.md
-npm run dashboard          # live test dashboard on http://127.0.0.1:4173: flaky tests, failures, coverage plan
+npm run dashboard          # live test dashboard on http://127.0.0.1:4173: local and CI runs, flaky tests, plan
 npm run dashboard:build    # read-only test dashboard → reports/dashboard.html (CI uploads it after every run)
 npm run dashboard:summary  # Markdown summary of the latest CI run (the GitHub job summary in CI)
+npm run local-runs         # list the saved local runs (the last 20); -- --delete <id>... or -- --keep <n> deletes
+npm run check:references   # fails when bug-log/bug-log.json and the specs' req({ bugs }) disagree
 ```
 
 ## Other Commands
@@ -132,7 +137,12 @@ npm run test:scripts       # spec reporter and dashboard tests
 npm run validate           # guidance and docs reference only existing things
 npm run l10n -- help       # localization CLI
 npm run colours -- help    # colour theme CLI
+npm run mcp                # MCP server for agents (Claude Code finds it through .mcp.json)
 ```
+
+An agent such as Claude Code can run the whole framework through the MCP server: 27 tools run tests, triage flaky
+tests, keep the bug log, edit l10n and colours keys, run the checks, and write the reports, leaving every change
+uncommitted ([docs](docs/mcp.md)).
 
 ## Documentation
 
@@ -148,6 +158,7 @@ npm run colours -- help    # colour theme CLI
 - [Flaky test analysis](docs/flaky-test-analysis.md)
 - [Sign-off report](docs/signoff-report.md)
 - [Test dashboard](docs/dashboard.md)
+- [MCP server](docs/mcp.md)
 - [Custom ESLint rules](docs/eslint-custom-rules.md)
 - [Pre-commit check](docs/pre-commit-check.md)
 - [Git strategy](docs/git-strategy.md)

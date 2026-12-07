@@ -137,6 +137,20 @@ auto-refresh, and dated bug references) is shared the same way: `insights.js`, `
 `setupRetryRecording` in its config because mochawesome hides a retried pass; here the collector reads the attempts
 from the Playwright JSON report (`attempts` in `scripts/playwright-report-lib.js`).
 
+The third round (suppressions in `req`, the bug references check, saved local runs, the plan by spec file, the tab
+order, and the dark theme) is shared the same way. The libraries `spec-suppressions-lib.js`, `bug-references-lib.js`,
+and `local-runs-lib.js` detect the framework by the `playwright/` folder:
+
+- A suppression is `req({ bugs, suppressed })` here and `{ req: { bugs, suppressed } }` there. The editor adds the `req`
+  import to a spec's `../../support` import when needed, and `req()` stores it as one `suppressed` annotation.
+- Local runs are saved by `scripts/local-run-reporter.js`, the last reporter in `playwright.config.js`, into
+  `reports/local-runs/`. Cypress saves them from its `after:run` hook and from the parallel runner.
+- Excluded CI runs moved from `scripts/flaky-suppressions.json` to `scripts/excluded-runs.json` in both repositories,
+  and the one-time `npm run report:flaky:migrate` moves an older file's contents, then removes itself (the CLI runs it on setup and update). Here the old file held two Twitter
+  test suppressions under BUG-FOOTER-001 and no excluded runs; it was deleted with that bug, since the tests pass.
+- The bug log lost BUG-FOOTER-001 (the Twitter link now points to x.com) and BUG-FOOTER-004 (closed). BUG-CART-001 is
+  now linked from the empty-cart Checkout test in `playwright/integration/ui/cart-page.ui.spec.js`.
+
 ## Not ported
 
 - The parallel-runner module of the scaffolder. Playwright workers and shards replace it; the CLI offers a small
