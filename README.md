@@ -13,7 +13,7 @@ Given/When/Then spec whose asserted values trace back to one named constraint. I
 
 ## Quick Start
 
-Prerequisites: Node.js 24 or newer, npm, Git.
+Prerequisites: Node.js 26 or newer, npm, Git.
 
 ### Create a project with the CLI
 
