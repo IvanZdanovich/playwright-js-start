@@ -116,7 +116,7 @@ flakiness shows up across runs, not inside one. A retry that passed would end th
 of `failures`. If you enable retries, Playwright marks a test that passed on retry as `flaky`; the collector counts it
 as passed and records it in `retried`.
 
-Since 1.0.2, two fields feed the [test dashboard](dashboard.md); older runs without them are still read:
+Since 2.0.0, two fields feed the [test dashboard](dashboard.md); older runs without them are still read:
 
 - `retried`: every test that needed more than one attempt, with `state` `passed` (it passed on a retry, so it never
   appears in `failures`) or `failed` (every attempt failed), from the attempts in the Playwright JSON report.

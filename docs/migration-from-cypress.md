@@ -120,16 +120,16 @@ Not ported from 2.10.1: the screenshot matching for failed Cypress hooks (Playwr
 result), and the advice to give an action-only `context` a skipped `it`. Playwright runs no hook of a group whose tests
 are all skipped, so the rules here ask for an `it` that runs.
 
-## Test dashboard (cypress-start 2.10.2)
+## Test dashboard (cypress-start 3.0.0)
 
-The dashboard was built in cypress-start (branch `feature/update-2.10.2`) and ported here unchanged except for one
+The dashboard was built in cypress-start (branches `feature/update-2.10.2` and `feature/update-3.0.0`) and ported here unchanged except for one
 constant: `LOCAL_RUN` in `scripts/dashboard/model.js` names the local results (`reports/results.json` and its
 attached screenshots here, the mochawesome reports there). The page, server, actions, and static build are identical,
 and the shared modules it introduced (`scripts/ledger-lib.js`, `scripts/flaky-suppressions-lib.js`, and the exports of
 the coverage and sign-off scripts) were applied as the same patch. See [Test dashboard](dashboard.md).
 
 The report template now uses the Playwright logo and palette (`scripts/report-template/logo.png` and `tokens.css`).
-Until 1.0.2 it still showed the Cypress logo and colours, which the sign-off report and the dashboard both inherited.
+Before 2.0.0 it still showed the Cypress logo and colours, which the sign-off report and the dashboard both inherited.
 
 The dashboard's second round (retries, error groups, new failures, spec durations, the job summary, ticket links,
 auto-refresh, and dated bug references) is shared the same way: `insights.js`, `references.js`, `summary.js`, and

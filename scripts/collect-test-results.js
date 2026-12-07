@@ -435,7 +435,7 @@ function main() {
     specFiles: specCount,
     stats: aggregatedStats,
     failures,
-    // Since 1.0.2, for the dashboard: tests that needed a retry, and how long each spec file ran (ms).
+    // Since 2.0.0, for the dashboard: tests that needed a retry, and how long each spec file ran (ms).
     retried,
     specDurations,
   };

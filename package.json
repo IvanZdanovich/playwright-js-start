@@ -1,6 +1,6 @@
 {
   "name": "playwright-js-start",
-  "version": "1.0.2",
+  "version": "2.0.0",
   "description": "Playwright testing framework starter built on the Constraints → Examples → Specs approach, with a playwright-js-start CLI",
   "repository": {
     "type": "git",
