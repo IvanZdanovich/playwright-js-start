@@ -169,6 +169,7 @@ TARGET_ENV=qa LANGUAGE=en BROWSER=firefox npm test
 npm run report:coverage    # coverage gaps against app-structure → reports/coverage-gaps.md
 npm run report:signoff     # manual sign-off checklist from the last run → reports/*_signoff-report_*.html
 npm run report:flaky       # flaky-test analysis from the CI ledger → reports/flaky-tests.md
+npm run report:flaky:manage -- --json list   # non-interactive suppress/exclude commands for scripts and agents
 npm run dashboard          # live test dashboard on http://127.0.0.1:4173: local and CI runs, flaky tests, plan
 npm run dashboard:build    # read-only test dashboard → reports/dashboard.html (CI uploads it after every run)
 npm run dashboard:summary  # Markdown summary of the latest CI run (the GitHub job summary in CI)
