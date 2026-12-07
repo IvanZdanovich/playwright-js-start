@@ -149,7 +149,7 @@ Each run also shows:
 ## Local runs tab
 
 Every local run is saved when it ends, in its own folder under `reports/local-runs/` (git-ignored), by
-`scripts/local-run-reporter.js`: its `reports/results.json`, its `test-results/` files with the screenshots, and a `run.json` with its start, branch, commit, environment, and counts. The
+`scripts/local-run-reporter.js`: its `reports/results.json`, its `test-results/` files with the screenshots, and a `run.json` with its start, branch, commit, environment, browser, and counts. The
 tab opens on the newest run; pick another in **Saved run**. The newest `localRunsKept` runs (20 by default) are kept.
 Runs are not saved in CI (`CI=true`), with `LOCAL_RUN_ARCHIVE=off`, or when `--reporter` on the command line replaces
 the configured reporters.

@@ -59,14 +59,14 @@
     "report:flaky:restore-run": "node scripts/manage-flaky-suppressions.js --restore-runs",
     "report:flaky:migrate": "node scripts/migrate-flaky-suppressions.js",
     "report:flaky:review": "node scripts/manage-flaky-suppressions.js --review",
+    "report:flaky:manage": "node scripts/manage-flaky-suppressions.js",
     "report:signoff": "node scripts/generate-signoff-report.js",
     "test:cli": "node --test 'bin/__tests__/*.test.js'",
     "dashboard": "node scripts/dashboard/server.js",
     "dashboard:build": "node scripts/dashboard/build.js",
     "dashboard:summary": "node scripts/dashboard/summary.js",
     "check:references": "node scripts/check-references.js",
-    "local-runs": "node scripts/local-runs.js",
-    "mcp": "node mcp/server.js"
+    "local-runs": "node scripts/local-runs.js"
   },
   "author": "Ivan Zdanovich",
   "license": "MIT",
@@ -75,7 +75,6 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@modelcontextprotocol/sdk": "^1.32.2",
     "@playwright/test": "1.65.2",
     "@types/node": "^26.6.11",
     "eslint": "^10.16.0",
@@ -84,7 +83,6 @@
     "eslint-plugin-prettier": "^5.5.7",
     "espree": "^11.2.0",
     "globals": "^17.15.0",
-    "prettier": "^3.10.2",
-    "zod": "^4.6.7"
+    "prettier": "^3.10.2"
   }
 }

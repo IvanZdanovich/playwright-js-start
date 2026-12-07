@@ -1,5 +1,12 @@
 # Playwright Testing Framework
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/playwright-logo-dark.png">
+    <img alt="Playwright logo" src="./assets/playwright-logo-light.png" width="300">
+  </picture>
+</p>
+
 A Playwright starter built on the Constraints → Examples → Specs approach: every requirement is an executable
 Given/When/Then spec whose asserted values trace back to one named constraint. It is a port of
 [cypress-start](https://github.com/IvanZdanovich/cypress-start); see [Migration from cypress-start](docs/migration-from-cypress.md).
@@ -48,6 +55,47 @@ The framework includes example tests for two public demo applications:
 
 - Integration and E2E UI tests for the [Swag Labs demo application](https://www.saucedemo.com/).
 - Integration API tests for the [Restful Booker API playground](https://restful-booker.herokuapp.com/apidoc/).
+
+The whole suite, 225 checks across UI and API, runs in about 13 seconds on 8 workers (recorded at real speed):
+
+![Playwright run of the example suite](assets/execution-example.gif)
+
+## See It in Action
+
+The **test dashboard** (`npm run dashboard`) puts CI health, flaky tests, saved local runs, and the work plan on one
+page, in light and dark themes ([docs](docs/dashboard.md)).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/dashboard-overview-dark.png">
+  <img alt="Dashboard overview: pass rates, flaky result rate, latest CI and local runs, coverage, and open bugs" src="assets/dashboard-overview-light.png">
+</picture>
+
+<table>
+  <tr>
+    <th>Flaky tests: fail rate, history, errors, and suppression</th>
+    <th>Planning: work grouped by spec file and priority</th>
+  </tr>
+  <tr>
+    <td>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="assets/dashboard-flaky-dark.png">
+        <img alt="Flaky tests tab with a failing test, its 40-run history, and grouped errors" src="assets/dashboard-flaky-light.png">
+      </picture>
+    </td>
+    <td>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="assets/dashboard-plan-dark.png">
+        <img alt="Planning tab listing spec files with skipped checks and open bugs" src="assets/dashboard-plan-light.png">
+      </picture>
+    </td>
+  </tr>
+</table>
+
+The **sign-off report** (`npm run report:signoff`) turns the last run into a checklist for release sign-off: coverage,
+specs ordered by risk, failures with screenshots, and the bugs each check references
+([docs](docs/signoff-report.md)).
+
+<img alt="Sign-off report: run summary and coverage overview" src="assets/signoff-report.png">
 
 ## Project Structure
 
@@ -137,12 +185,7 @@ npm run test:scripts       # spec reporter and dashboard tests
 npm run validate           # guidance and docs reference only existing things
 npm run l10n -- help       # localization CLI
 npm run colours -- help    # colour theme CLI
-npm run mcp                # MCP server for agents (Claude Code finds it through .mcp.json)
 ```
-
-An agent such as Claude Code can run the whole framework through the MCP server: 27 tools run tests, triage flaky
-tests, keep the bug log, edit l10n and colours keys, run the checks, and write the reports, leaving every change
-uncommitted ([docs](docs/mcp.md)).
 
 ## Documentation
 
@@ -158,7 +201,6 @@ uncommitted ([docs](docs/mcp.md)).
 - [Flaky test analysis](docs/flaky-test-analysis.md)
 - [Sign-off report](docs/signoff-report.md)
 - [Test dashboard](docs/dashboard.md)
-- [MCP server](docs/mcp.md)
 - [Custom ESLint rules](docs/eslint-custom-rules.md)
 - [Pre-commit check](docs/pre-commit-check.md)
 - [Git strategy](docs/git-strategy.md)

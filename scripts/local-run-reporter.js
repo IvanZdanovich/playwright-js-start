@@ -14,8 +14,12 @@ class LocalRunReporter {
     this.stats = { passed: 0, failed: 0, pending: 0 };
   }
 
-  onBegin() {
+  onBegin(config) {
     this.startedAt = Date.now();
+    // The browser the UI projects use (a channel such as "chrome" names it more exactly than "chromium").
+    // Device presets name the browser as defaultBrowserType; an explicit browserName overrides it.
+    const use = config.projects.map((project) => project.use || {}).find((options) => options.browserName || options.defaultBrowserType);
+    this.browser = use ? use.channel || use.browserName || use.defaultBrowserType : '';
   }
 
   onTestEnd(test, result) {
@@ -30,7 +34,7 @@ class LocalRunReporter {
     const ran = this.stats.passed + this.stats.failed + this.stats.pending;
     if (ran === 0 || !localRuns.archivingEnabled()) return;
     try {
-      const id = localRuns.archiveLocalRun({ startedAt: this.startedAt, env: process.env.TARGET_ENV || 'dev', stats: this.stats });
+      const id = localRuns.archiveLocalRun({ startedAt: this.startedAt, env: process.env.TARGET_ENV || 'dev', browser: this.browser, stats: this.stats });
       if (id) console.log(`Saved local run ${id} (npm run dashboard, Local runs tab).`);
     } catch (error) {
       console.warn(`Could not save the local run: ${error.message}`);
