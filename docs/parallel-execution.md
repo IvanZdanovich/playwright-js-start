@@ -51,4 +51,4 @@ npx playwright merge-reports --reporter=html,json ./all-blob-reports
 
 ## Source of truth
 
-The serial-mode rule lives in `.claude/rules/specs.md`. This page explains how to run the specs.
+The serial-mode rule lives in `.claude/rules/api-specs.md` and `.claude/rules/ui-specs.md`. This page explains how to run the specs.

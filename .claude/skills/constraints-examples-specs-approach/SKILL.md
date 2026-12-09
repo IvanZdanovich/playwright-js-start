@@ -19,7 +19,7 @@ COMPOSE — Compose every case and request the spec needs as a named instance in
 Done when each instance sits under `playwright/integration-examples/` or `playwright/e2e-examples/` and reads its limits from the constraints. If you write the spec first, payloads scatter across When blocks.
 
 SPECIFY — Write the spec so every title states the requirement and every assertion reads an example field or a constraint.
-Done when the spec passes `npm run lint` and the checks of the `specs` rule and its layer's rule. If you add a command, the `commands` rule applies to it.
+Done when the spec passes `npm run lint` and the checks of its layer's rules: `api-specs`, or `ui-specs` plus `e2e-specs` for a journey. If you add a command, the `commands` rule applies to it.
 
 RUN — Run the specs with `npm test`.
 Done when the Playwright JSON report sits in `reports/results.json`. If you build the sign-off report without results, it lists every check as `Not Executed`.
