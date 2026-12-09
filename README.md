@@ -2,8 +2,8 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/playwright-logo-dark.png">
-    <img alt="Playwright logo" src="./assets/playwright-logo-light.png" width="300">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/IvanZdanovich/playwright-js-start/main/assets/playwright-logo-dark.png">
+    <img alt="Playwright logo" src="https://raw.githubusercontent.com/IvanZdanovich/playwright-js-start/main/assets/playwright-logo-light.png" width="300">
   </picture>
 </p>
 
@@ -58,7 +58,7 @@ The framework includes example tests for two public demo applications:
 
 The whole suite, 225 checks across UI and API, runs in about 13 seconds on 8 workers (recorded at real speed):
 
-![Playwright run of the example suite](assets/execution-example.gif)
+![Playwright run of the example suite](https://raw.githubusercontent.com/IvanZdanovich/playwright-js-start/main/assets/execution-example.gif)
 
 ## See It in Action
 
@@ -66,8 +66,8 @@ The **test dashboard** (`npm run dashboard`) puts CI health, flaky tests, saved 
 page, in light and dark themes ([docs](docs/dashboard.md)).
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/dashboard-overview-dark.png">
-  <img alt="Dashboard overview: pass rates, flaky result rate, latest CI and local runs, coverage, and open bugs" src="assets/dashboard-overview-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/IvanZdanovich/playwright-js-start/main/assets/dashboard-overview-dark.png">
+  <img alt="Dashboard overview: pass rates, flaky result rate, latest CI and local runs, coverage, and open bugs" src="https://raw.githubusercontent.com/IvanZdanovich/playwright-js-start/main/assets/dashboard-overview-light.png">
 </picture>
 
 <table>
@@ -78,14 +78,14 @@ page, in light and dark themes ([docs](docs/dashboard.md)).
   <tr>
     <td>
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="assets/dashboard-flaky-dark.png">
-        <img alt="Flaky tests tab with a failing test, its 40-run history, and grouped errors" src="assets/dashboard-flaky-light.png">
+        <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/IvanZdanovich/playwright-js-start/main/assets/dashboard-flaky-dark.png">
+        <img alt="Flaky tests tab with a failing test, its 40-run history, and grouped errors" src="https://raw.githubusercontent.com/IvanZdanovich/playwright-js-start/main/assets/dashboard-flaky-light.png">
       </picture>
     </td>
     <td>
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="assets/dashboard-plan-dark.png">
-        <img alt="Planning tab listing spec files with skipped checks and open bugs" src="assets/dashboard-plan-light.png">
+        <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/IvanZdanovich/playwright-js-start/main/assets/dashboard-plan-dark.png">
+        <img alt="Planning tab listing spec files with skipped checks and open bugs" src="https://raw.githubusercontent.com/IvanZdanovich/playwright-js-start/main/assets/dashboard-plan-light.png">
       </picture>
     </td>
   </tr>
@@ -95,7 +95,7 @@ The **sign-off report** (`npm run report:signoff`) turns the last run into a che
 specs ordered by risk, failures with screenshots, and the bugs each check references
 ([docs](docs/signoff-report.md)).
 
-<img alt="Sign-off report: run summary and coverage overview" src="assets/signoff-report.png">
+<img alt="Sign-off report: run summary and coverage overview" src="https://raw.githubusercontent.com/IvanZdanovich/playwright-js-start/main/assets/signoff-report.png">
 
 ## Project Structure
 

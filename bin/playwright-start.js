@@ -864,7 +864,9 @@ async function updateProject(target) {
 
 // The template repository also ships this CLI. A cloned project keeps only the framework: the CLI code, its test
 // workflow, and the npm package fields that publish the CLI are removed, and package.json takes the project's name.
-const CLI_TOOLING_PATHS = ['bin', path.join('.github', 'workflows', 'cli-tests.yml')];
+// The template's own CLI, README showcase, and sponsor button: none of them belongs in a generated project.
+// isExcludedFromUpdate skips the same paths on update and in-place setup.
+const CLI_TOOLING_PATHS = ['bin', 'assets', path.join('.github', 'workflows', 'cli-tests.yml'), path.join('.github', 'FUNDING.yml')];
 
 function pruneCliTooling(projectPath, projectName) {
   for (const relPath of CLI_TOOLING_PATHS) fs.rmSync(path.join(projectPath, relPath), { recursive: true, force: true });
@@ -1103,6 +1105,15 @@ ${COLORS.green}Happy Testing!${COLORS.reset}
 function printUpdateSuccess(result) {
   const { projectPath, gitAvailable, added, updated, deleted, templateVersion } = result;
 
+  // bug-log.json is seed-only, so an update keeps entries the updated example specs may no longer reference.
+  const referencesNote = fs.existsSync(path.join(path.resolve(projectPath), 'scripts', 'check-references.js'))
+    ? `
+${COLORS.bright}Check your bug log:${COLORS.reset}
+  The update keeps bug-log/bug-log.json as it was, so it can list bugs the updated specs no longer reference.
+  Run ${COLORS.cyan}npm run check:references${COLORS.reset} and delete each entry it names.
+`
+    : '';
+
   const rollbackSection = gitAvailable
     ? `${COLORS.bright}Review & roll back individual changes:${COLORS.reset}
   All changes are staged. Inspect them and undo anything you want to keep:
@@ -1137,7 +1148,7 @@ ${COLORS.bright}Summary:${COLORS.reset}
   ${COLORS.green}• ${added} file(s) added${COLORS.reset}
   ${COLORS.blue}• ${updated} file(s) updated${COLORS.reset}
   ${COLORS.yellow}• ${deleted} obsolete file(s) removed${COLORS.reset}
-
+${referencesNote}
 ${rollbackSection}
 ${COLORS.bright}Useful Links:${COLORS.reset}
   - GitHub: ${COLORS.blue}https://github.com/IvanZdanovich/playwright-js-start${COLORS.reset}

@@ -57,6 +57,10 @@ function makeMinimalTemplate(parentDir) {
   fs.writeFileSync(path.join(tplPath, 'bin', 'playwright-start.js'), '// cli\n');
   fs.writeFileSync(path.join(tplPath, 'bin', '__tests__', 'playwright-start.test.js'), '// cli tests\n');
   fs.writeFileSync(path.join(tplPath, '.github', 'workflows', 'cli-tests.yml'), 'name: CLI Tests\n');
+  // The template's own README showcase and sponsor button, which a scaffolded project must not inherit.
+  fs.mkdirSync(path.join(tplPath, 'assets'), { recursive: true });
+  fs.writeFileSync(path.join(tplPath, 'assets', 'logo.png'), 'png\n');
+  fs.writeFileSync(path.join(tplPath, '.github', 'FUNDING.yml'), 'buy_me_a_coffee: example\n');
   fs.writeFileSync(path.join(tplPath, 'playwright', 'sensitive-data', 'env-users.example.json'), '{"user":"example"}\n');
 
   // Build a package.json that contains every script from OPTIONAL_MODULES so
@@ -162,6 +166,8 @@ test('CLI full setup: creates project directory, writes manifest, seeds credenti
     assert.ok(fs.existsSync(path.join(projectPath, '.git')), 'fresh .git must be initialised');
     assert.ok(!fs.existsSync(path.join(projectPath, 'bin')), 'bin/ must NOT be copied into the project');
     assert.ok(!fs.existsSync(path.join(projectPath, '.github', 'workflows', 'cli-tests.yml')), 'the CLI test workflow must NOT be copied');
+    assert.ok(!fs.existsSync(path.join(projectPath, 'assets')), 'the README showcase assets/ must NOT be copied');
+    assert.ok(!fs.existsSync(path.join(projectPath, '.github', 'FUNDING.yml')), 'the template sponsor button must NOT be copied');
     const projectPackage = JSON.parse(fs.readFileSync(path.join(projectPath, 'package.json'), 'utf8'));
     assert.equal(projectPackage.name, projectName, 'package.json must be renamed to the project');
     assert.equal(projectPackage.bin, undefined, 'the CLI bin entry must be removed');
