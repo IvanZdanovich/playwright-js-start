@@ -135,6 +135,8 @@ docs/                          # feature and convention docs
 - **Fast feedback.** Setup runs once per block in `before`, and spec files run in parallel workers inside one CI container.
 - **AI-ready.** [Claude Code](https://claude.ai/code) skills under `.claude/skills/` and path-scoped rules under
   `.claude/rules/` teach an agent the project conventions.
+  Testing skills cover the running app from outside: business logic, UX, security, accessibility, performance, and a
+  combined audit. Each traces a confirmed finding into a spec.
 
 ## Running Tests
 
