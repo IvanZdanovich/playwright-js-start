@@ -51,5 +51,4 @@ npx playwright merge-reports --reporter=html,json ./all-blob-reports
 
 ## Source of truth
 
-The serial-mode and shared-page rules live in `.claude/rules/ui-specs.md`, `.claude/rules/api-specs.md`, and
-`.claude/rules/e2e-specs.md`. This page explains how to run them.
+The serial-mode rule lives in `.claude/rules/specs.md`. This page explains how to run the specs.

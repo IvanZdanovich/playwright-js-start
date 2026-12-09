@@ -61,11 +61,11 @@ to keep up to date.
 
 Each kind of information has one owner. Examples import from constraints, and specs import from both.
 
-| Layer       | Owns                                                      | Location                                                                   | Rules                                                                                                                            |
-| ----------- | --------------------------------------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Constraints | Boundary values, formats, enums, and required-field lists | `playwright/constants/{api,ui}/`                                           | [constraints](../.claude/rules/constraints.md)                                                                                   |
-| Examples    | Named test data built from constraints                    | `playwright/integration-examples/{api,ui}/`, `playwright/e2e-examples/ui/` | [examples](../.claude/rules/examples.md)                                                                                         |
-| Specs       | Requirement titles and assertions                         | `playwright/integration/{api,ui}/`, `playwright/e2e/ui/`                   | [api-specs](../.claude/rules/api-specs.md), [ui-specs](../.claude/rules/ui-specs.md), [e2e-specs](../.claude/rules/e2e-specs.md) |
+| Layer       | Owns                                                      | Location                                                                   | Rules                                                                                                                                                                |
+| ----------- | --------------------------------------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Constraints | Boundary values, formats, enums, and required-field lists | `playwright/constants/{api,ui}/`                                           | [constraints](../.claude/rules/constraints.md)                                                                                                                       |
+| Examples    | Named test data built from constraints                    | `playwright/integration-examples/{api,ui}/`, `playwright/e2e-examples/ui/` | [examples](../.claude/rules/examples.md)                                                                                                                             |
+| Specs       | Requirement titles and assertions                         | `playwright/integration/{api,ui}/`, `playwright/e2e/ui/`                   | [specs](../.claude/rules/specs.md), [api-specs](../.claude/rules/api-specs.md), [ui-specs](../.claude/rules/ui-specs.md), [e2e-specs](../.claude/rules/e2e-specs.md) |
 
 This structure gives you traceability, which means you can follow any checked value back to the rule behind it. A
 literal with no owning layer breaks that chain, because nothing shows which rule it is meant to check.
