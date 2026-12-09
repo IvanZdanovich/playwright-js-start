@@ -11,7 +11,7 @@
  * same AST approach as `analyze-coverage-gaps.js`): suite/test titles, `.skip`
  * state and the `{ req: { p, refs, bugs, note, preconditions } }` config objects.
  * Runtime data comes from the Playwright JSON report. Both are joined on spec file
- * + test.describe titles + test title. Failure screenshots come from the test's attachments.
+ * + describe and context titles + test title. Failure screenshots come from the test's attachments.
  *
  * Usage:
  *   node scripts/generate-signoff-report.js
@@ -29,6 +29,7 @@ const espree = require('espree');
 const { gitExecFileSync } = require('./git-exec-lib');
 const { gitMeta, ciBuildId } = require('./collect-test-results');
 const { renderReport, formatTimestamp } = require('./report-template/render');
+const localRuns = require('./local-runs-lib');
 
 const WORKSPACE = path.resolve(__dirname, '..');
 const args = process.argv.slice(2);
@@ -65,7 +66,7 @@ function findSpecFiles(dir) {
   });
 }
 
-/** Same classification as the lint rules: test.describe → suite, test / test.skip / test.fixme → test. */
+/** Same classification as the lint rules: describe / context → suite, it / it.skip / it.fixme → test. */
 function getCallDescriptor(node) {
   const kind = callKind(node);
   if (!kind || kind.kind === 'hook') return null;
@@ -190,13 +191,13 @@ function checkKey(file, suitePath, title) {
   return [file, ...suitePath, title].join(' › ');
 }
 
-function readRuntimeResults() {
+function readRuntimeResults(reportsPath = REPORTS_PATH) {
   const runtime = { tests: new Map(), starts: [], reportCount: 0 };
-  if (!fs.existsSync(REPORTS_PATH)) {
-    console.warn(`  WARNING: report not found: ${REPORTS_PATH}`);
+  if (!fs.existsSync(reportsPath)) {
+    console.warn(`  WARNING: report not found: ${reportsPath}`);
     return runtime;
   }
-  const specs = readPlaywrightReports(REPORTS_PATH);
+  const specs = readPlaywrightReports(reportsPath);
   runtime.reportCount = specs.length;
   for (const spec of specs) {
     if (spec.startTime) runtime.starts.push(spec.startTime);
@@ -221,7 +222,7 @@ function readRuntimeResults() {
   return runtime;
 }
 
-/** A `test.skip(...)` declaration carries Playwright's own `skip` annotation; a test stopped by a failure does not. */
+/** An `it.skip(...)` declaration carries Playwright's own `skip` annotation; a test stopped by a failure does not. */
 function isDeclaredSkip(test) {
   return test.annotations.some((annotation) => annotation.type === 'skip' || annotation.type === 'fixme');
 }
@@ -340,7 +341,7 @@ function buildSpec(file, checks) {
   if (counts.failed) status = 'failed';
   else if (counts.passed === 0 && counts.checks > 0) status = counts.skipped ? 'skipped' : 'notExecuted';
   const specReq = checks.find((check) => check.suiteReqs.length)?.suiteReqs[0] || null;
-  return { file, checks, counts, status, priority: highestPriority(reqs), refs: unique(reqs.flatMap((req) => req.refs || [])), bugs: unique(reqs.flatMap((req) => req.bugs || [])), req: specReq };
+  return { file, checks, counts, status, priority: highestPriority(checks.map((check) => check.effectiveReq)), refs: unique(reqs.flatMap((req) => req.refs || [])), bugs: unique(reqs.flatMap((req) => req.bugs || [])), req: specReq };
 }
 
 function compareSpecs(a, b) {
@@ -385,6 +386,8 @@ function buildFailures(specs, environment) {
           environment,
           refs: check.effectiveReq.refs || [],
           bugs: check.effectiveReq.bugs || [],
+          // A known failure: the dashboard leaves it out of the statistics, and the report says so next to the error.
+          suppressed: check.effectiveReq.suppressed || null,
           timestamp: check.result.startedAt || '',
           duration: formatDuration(check.result.duration),
           screenshots: findScreenshots(check.result),
@@ -418,14 +421,44 @@ function repositoryName() {
   );
 }
 
-function buildMetadata(runtime) {
+// Each part is capped so a long branch name keeps the file name under the 255-byte limit.
+const fileNamePart = (value) =>
+  String(value)
+    .replace(/[^A-Za-z0-9.-]+/g, '-')
+    .split('-')
+    .filter(Boolean)
+    .join('-')
+    .slice(0, 60) || 'unknown';
+
+// Names the report after the run it describes:
+// `<App>_signoff-report_<environment>_<browser>_<branch>_<commit>_<build>_<execution start>.html`.
+function reportFileName({ environment, browser, branch, commit, started }) {
+  const buildNumber = process.env.BUILD_BUILDNUMBER;
+  const build = buildNumber ? `build${buildNumber}-attempt${process.env.SYSTEM_JOBATTEMPT || '1'}` : ciBuildId() || 'local';
+  const executed = started
+    ? new Date(started)
+        .toISOString()
+        .replace(/[-:]/g, '')
+        .replace(/\.\d+Z$/, 'Z')
+    : 'not-executed';
+  return `${[APP.name, 'signoff-report', environment, browser, branch, commit, build, executed].map(fileNamePart).join('_')}.html`;
+}
+
+/**
+ * Where the reported run ran. A saved local run recorded its environment and browser (the dashboard passes it; a
+ * report from the workspace finds it by start time), so the report agrees with the dashboard whatever the shell that
+ * writes the report has set. CI saves no local run, and there TARGET_ENV and BROWSER name them.
+ */
+function buildMetadata(runtime, run = null) {
   const generatedAt = new Date();
   const { branch, commit } = gitMeta();
   const started = runtime.starts.sort()[0];
-  const environment = process.env.TARGET_ENV || 'unknown';
-  const browser = process.env.BROWSER || 'unknown';
+  const saved = run || (started ? localRuns.runAt(started) : null);
+  const environment = saved?.env || process.env.TARGET_ENV || 'unknown';
+  const browser = saved?.browser || process.env.BROWSER || 'unknown';
   return {
     reportId: `${commit}-${generatedAt.getTime()}`,
+    fileName: reportFileName({ environment, browser, branch, commit: (process.env.BUILD_SOURCEVERSION || process.env.GITHUB_SHA || '').slice(0, 7) || commit, started }),
     environmentLabel: `${environment} / ${browser}`,
     meta: [
       { label: 'Application', value: `${APP.name} — ${APP.description}` },
@@ -441,17 +474,22 @@ function buildMetadata(runtime) {
   };
 }
 
-function buildModel() {
+/**
+ * The report model of one local run. The path defaults to the command-line flag; the dashboard passes the report of an
+ * archived run (see local-runs-lib.js).
+ */
+function buildModel({ reportsPath = REPORTS_PATH, run = null } = {}) {
   const staticSpecs = parseStaticSpecs();
-  const runtime = readRuntimeResults();
+  const runtime = readRuntimeResults(reportsPath);
   const executedFiles = new Set([...runtime.tests.values()].map((test) => test.file));
   const files = executedFiles.size ? [...executedFiles] : [...staticSpecs.keys()];
   const specs = files.map((file) => buildSpec(file, joinChecks(file, staticSpecs.get(file) || [], runtime))).sort(compareSpecs);
-  const metadata = buildMetadata(runtime);
+  const metadata = buildMetadata(runtime, run);
   return {
     title: `${APP.name} Sign-off Report`,
     app: APP,
     reportId: metadata.reportId,
+    fileName: metadata.fileName,
     meta: metadata.meta,
     coverage: buildCoverage(specs),
     specs,
@@ -466,7 +504,7 @@ async function main() {
 
   const model = buildModel();
   fs.mkdirSync(OUTPUT_DIR, { recursive: true });
-  const htmlPath = path.join(OUTPUT_DIR, 'signoff-report.html');
+  const htmlPath = path.join(OUTPUT_DIR, model.fileName);
   fs.writeFileSync(htmlPath, renderReport(model));
 
   const { coverage } = model;
@@ -475,7 +513,11 @@ async function main() {
   console.log(`  Report written:  ${path.relative(WORKSPACE, htmlPath)}\n`);
 }
 
-main().catch((error) => {
-  console.error(`  Sign-off report failed: ${error.message}`);
-  process.exit(1);
-});
+module.exports = { buildModel, parseStaticSpecs, effectiveReq, highestPriority, PRIORITY_RANK, DEFAULT_PRIORITY };
+
+if (require.main === module) {
+  main().catch((error) => {
+    console.error(`  Sign-off report failed: ${error.message}`);
+    process.exit(1);
+  });
+}

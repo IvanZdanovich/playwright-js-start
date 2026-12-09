@@ -1,124 +1,112 @@
 ---
 paths:
   - 'playwright/integration/ui/*.spec.js'
+  - 'playwright/e2e/ui/*.spec.js'
 ---
+
+# Intent
+
+Produce UI specs where each `context` performs one user action on a page shared by the file, each `it` asserts what that action showed, and every value traces to a constraint or a named example.
+When entries conflict or none applies, choose the form whose failure names one action.
 
 # Reasoning Principles
 
-LIMIT_SPEC_TO_ONE_PAGE — Limit an integration UI spec to the visible behaviour of one page or component after an action.
-Otherwise integration coverage drifts into end-to-end workflow testing. Multi-page cross-functional journeys belong in `playwright/e2e/ui/`.
+PLACE_SPEC_BY_SCOPE — Place one page or component in `playwright/integration/ui/`, and a journey across pages in `playwright/e2e/ui/`.
+`custom/verify-spec-file-paths` checks the folder and the extension, but not the scope. If you put a journey in an integration spec, a failure no longer names the page that broke. The cost is a second spec when one requirement spans two scopes.
 
-CREATE_PRECONDITIONS_THROUGH_API — Create preconditions through API commands when the app has an API, and use the UI only for the behaviour under test.
-Slow UI setup fails for reasons unrelated to the visible outcome. SauceDemo has no API, so its specs log in through `loginPage__logIn` in the top `test.beforeAll`.
+CALL_SERIAL_MODE_FIRST — Call `describe.configure({ mode: 'serial' })` as the first line inside the top `describe`.
+Each When builds on the state the one before it left on the shared page. If you leave it out, a failure restarts the worker, the top `before` runs again, and later Whens run without the earlier state. The cost is that the sign-off report shows the rest of the file as not executed.
 
-# Output Shape
+DECLARE_ONE_PAGE_PER_FILE — Declare `let page;`, create it with `page = await browser.newPage()` in the top `before`, and close it in the top `after`.
+The built-in `page` fixture is new for every test. If you use it, the session and the page state are gone at the next `it`, and later Whens fail. The cost is closing the page yourself.
 
-PLACE_SPEC_BY_PAGE — Place each spec at `playwright/integration/ui/<page-name>[.<component>].ui.spec.js`, adding dot segments only when they clarify the scope.
-Spec-specific examples mirror the spec name. The related paths are listed below.
+GIVE_EACH_ACTION_A_CONTEXT — Give each user action whose outcome is verified its own `context`, and run it in that context's `after` when the action leaves the page.
+Navigation to the state the action needs stays in the same `before`, and a step with nothing to verify joins the next one. If you run two actions in one `before`, a failure cannot say which action broke. The cost is one `context` per action.
 
-```
-examples      playwright/integration-examples/ui/<page-name>[.<component>].ui.examples.js
-selectors     playwright/selectors/selectors.js
-UI commands   playwright/commands/ui/<page-or-aspect>.ui.commands.js     reusable interactions
-API commands  playwright/commands/api/<module-or-aspect>.api.commands.js     setup and cleanup
-constraints   playwright/constants/{api,ui}/<page-or-module-name>.{api,ui}.constraints.js
-```
+KEEP_IT_TO_ASSERTIONS — Keep each `it` body to the assertions of one outcome, with the user action in the `before` of its `context`.
+A failure then names one outcome of one action. If you act inside an `it`, the next `it` repeats the action or depends on the order of the `it` blocks. Playwright runs no hook of a `context` whose tests are all skipped, so give such a context an `it` that runs. The cost is one `context` per action.
 
-NEST_DESCRIBES_FOR_GIVEN_WHEN — Nest exactly one top `test.describe` (Given) per file, then sequential nested `test.describe` blocks (When), then `test` blocks (Then).
-This shape lets the report read as the page states and user actions under test. The lint rules read the level from the nesting depth. A second top-level `test.describe` is a second scenario: give it its own spec file. `custom/enforce-single-describe` reports it, and a `test` outside a nested `test.describe`.
+CREATE_PRECONDITIONS_THROUGH_API — Create preconditions through API commands, and use the UI only for the behaviour under test.
+SauceDemo has no API, so its specs log in through `loginPage__logIn` in the top `before`. If you build data through the UI, the spec fails for reasons that have nothing to do with the page under test. The cost is an API command for each kind of setup data.
 
-RUN_FILE_IN_SERIAL_MODE — Call `test.describe.configure({ mode: 'serial' })` first inside the top `test.describe`.
-Each When builds on the state the previous one left, so the tests must run in order in one worker. The cost: after a failure, Playwright skips the rest of the file, and the sign-off report shows those checks as not executed.
+OPEN_PAGE_WITH_PAGE_URLS — Open the page under test with `page.goto()` and a value from `pages` in `playwright/support/urls.js`.
+Click through menus only when navigation is the behaviour under test. If you reach the page by menu clicks, every page spec breaks when the menu changes. SauceDemo answers interior routes with 404, so its specs open `/` and log in. The cost is a `pages` entry for each page.
 
-SHARE_ONE_PAGE_PER_FILE — Declare `let page;`, create it in the top `test.beforeAll(async ({ browser }) => { page = await browser.newPage(); })`, and close it in the top `test.afterAll`.
-The built-in `page` fixture is new for every test, so it cannot carry the session and page state from one When to the next.
+LOCATE_WITH_SELECTOR_VARIABLES — Locate elements with selector variables from `playwright/selectors/selectors.js`, as `page.locator(cartPage.title)`.
+For a locator that depends on a value, add a selector function to `selectors.js`. If you write a literal CSS string, it breaks without warning when the markup changes. The cost is a selector entry for each element.
 
-SET_UP_IN_BEFORE_ALL — Set up in the top `test.beforeAll`: read users with `getUserDataByRole`, run cleanup, create API data, open the page, and log in.
-Each nested `test.beforeAll` does the action or navigation of its When. Setup inside `test` bodies hides preconditions among outcomes.
+CHAIN_LOCATORS_FROM_PARENT — Chain a child locator from the component under test, as `page.locator(cartPage.items).nth(i).locator(cartPage.item.remove)`.
+If you query the whole page, the locator can match a twin element elsewhere, and the test passes for the wrong reason. The cost is a longer locator.
 
-FORMAT_TITLES_AS_GIVEN_WHEN_THEN — Format titles in the three Given, When, and Then forms below.
-A fixed form lets a reader find the precondition, action, and outcome without reading the code.
+ASSERT_PRESENCE_BEFORE_ABSENCE — Assert the element with `toBeVisible()` before the action that should remove it, then assert its absence with `toHaveCount(0)`.
+If you check only the absence, it passes when the element never rendered or the selector is wrong. The cost is one extra assertion before the action.
 
-```
-Page.Component: Given preconditions, created data
-Page.Component.USER_ROLE: When condition
-Page.Component.USER_ROLE: Then expected result
-```
+WRITE_TITLE_AS_REQUIREMENT — Write each title as the requirement in words of meaning, such as `at max length`, rather than the literal value.
+The lint rules check the Given, When, and Then form, but not what the words say. If you put `255 characters` in a title, it goes stale when the constraint changes. The cost is a title that does not show the exact value.
 
-KEEP_TITLES_UNIQUE — Keep titles unique within a When and prefixed with their scope, with no parentheses or square brackets, stating value meaning over literal values.
-Duplicate or literal titles make the report ambiguous.
+MATCH_ASSERTIONS_TO_TITLE — Match each `it` assertion to everything its title claims.
+The title is what the sign-off report lists as verified. If you assert less than the title says, the report shows a requirement as proven that no check proves. The cost is a second `it` when one title claims two outcomes.
 
-STATE_REQUIREMENT_IN_TITLE — State the requirement in the Given/When/Then title, and use `req()` only to classify, link, and scope it.
-A long `note` duplicates the title, and the two versions then disagree.
+SPLIT_CONTEXT_PER_USER_TYPE — Split a behaviour that takes a different code path per role or account type into one `context` per user type from `playwright/constants/user-roles.js`.
+The USER_ROLE segment of the title then names the path under test. If one shared `context` covers every role, it proves only the path its user takes. The cost is a role entry and a test user per path.
 
-RECORD_FACTS_IN_REQ — Record requirement facts with `req({ p, preconditions, refs, bugs, note })` from `playwright/support/req.js` as the second argument, not in comments.
-`req()` stores them as Playwright annotations that the lint rule, the HTML report, and the sign-off report read. Inline `// P1`, `// TODO`, or Jira comments are invisible to tooling.
+ADD_TITLE_SEGMENT_FOR_SCOPE — Add a middle title segment only for a component or a cross-functional requirement, such as `Page.Accessibility.USER_ROLE`.
+Offline, Localization, and Accessibility qualify even when they name a condition. The When text already names a data state or a navigation step. If you add a segment for one, a page splits into many report groups. The cost is a judgement on what counts as a requirement.
 
-OMIT_EMPTY_REQ_FIELDS — Omit empty `req()` fields, and set `p` only for `'P1'` or `'P3'`, because `'P2'` is the default.
-Keep tickets in `refs`, tracked bugs in `bugs`, and the behaviour reason in `note`.
+TAKE_VALUES_FROM_SOURCES — Take every value the spec types, sends, or asserts from a constraint, a named example read as `examples.group.instance`, `l10n`, or `colours`.
+Literals may stay only for attribute or property names and structural states. If you type a value into the spec or read it through a local alias, it drifts from its source. It also hides which rule the spec checks. The cost is an examples entry for each value.
 
-PLACE_REQ_ON_NEAREST_BLOCK — Place `req()` on the smallest block it is true for, and leave parent metadata off its children.
-Use `test` for one outcome, a nested `test.describe` for one action and all its outcomes, and the top `test.describe` for every block in the file.
+ASSERT_ON_SETUP_SOURCE — Assert against the same example instance or command result that the setup used.
+If you build the expected value from a different source, the assertion checks a state the setup never produced. It can then pass on a defect. Following this costs nothing.
 
-NAME_ENTITIES_BY_PATTERN — Name created entities `SpecFileAbbr.EntityAbbr.ActionOrIntent.${randomSuffix}`.
-The shared prefix lets cleanup find every record the spec made.
+KEEP_RUNTIME_VALUES_IN_SPEC — Keep values measured during the run, such as products read from cards, in spec-scope `let` variables returned by a command.
+`inventoryPage__collectAndAddProductsToCart` returns the products, and the spec stores them. If you write them onto the examples object, the examples file no longer shows the case data a reader expects. Runtime entity IDs are the exception, covered by `ASSIGN_SOURCE_ID_ONCE`. Following this costs nothing.
 
-CLEAN_UP_BY_PREFIX — Clean up by name prefix through the API in the top `test.beforeAll` and `test.afterAll`, with data independent of other files.
-Leftovers from crashed or earlier runs can make later specs pass falsely or fail at random. Where the app has no data to clean, reset its state instead, as `headerComp__resetAppState` does.
+ASSIGN_SOURCE_ID_ONCE — Assign an ID created through the API once to the source example, as `examples.group.source.id = response.body.id`, and let dependents read it through their getter.
+If you copy the ID into a second instance, that copy falls out of step when the entity is created again. The cost is a getter on each dependent instance.
 
-ASSIGN_SOURCE_ID_ONCE — Assign `examples.group.source.id = response.body.id` once, and expose `get id() { return examples.group.source.id; }` on dependents.
-The source example owns the placeholder `id`, so one assignment updates every reader. Copied IDs fall out of step with the entity that was created.
+RESTORE_STATE_IN_AFTER — Restore in the nested `after` any page state the next When does not expect, such as a typed field or an open banner.
+Place the hook right after its `before`. If you leave the state, the next When passes or fails because of the previous one. The cost is one hook per When that changes shared state.
 
-REFERENCE_EXAMPLES_DIRECTLY — Reference `examples.group.instance` directly in commands and assertions, instead of local aliases.
-Aliases make the asserted source harder to audit.
+CLEAN_UP_BY_NAME_PREFIX — Clean up by the examples file's `namePrefix` through the API in the top `before` and `after`.
+Every created record's name starts with that prefix. Where the app has no API, reset its state instead, as `headerComp__resetAppState` does. If you clean up only by the IDs this run created, leftovers from a crashed run make later specs pass falsely or fail at random. The cost is a bulk-delete command per module.
 
-SOURCE_ASSERTED_VALUES — Source boundaries from constraints, displayed data from named examples, UI text from `l10n`, and theme colours from `colours`.
-Inline literals are allowed only for attribute names, CSS property names, or structural states. An inline value drifts from its source and hides which rule it verifies.
+EXTRACT_REPEATED_SEQUENCES — Extract a multi-step sequence or a multi-assertion check into a command only once a second spec needs it.
+A single `click()`, `fill()`, or one-line assertion stays inline. If you wrap one action in a command, the reader learns a new name and no duplication goes away. The cost is a command file to maintain once you extract.
 
-IMPORT_SHARED_DATA — Import selectors, `l10n`, `colours`, urls, user roles, and commands by name at the top of the spec.
-Imports let ESLint catch a misspelt name and let an editor jump to the source. Nothing in this framework is a global.
+PICK_EDGE_CASES_BY_VALUE — Pick edge cases a user or the business could hit and notice, such as a real role, account state, failure, or boundary.
+If you check an incidental detail, such as an element order no user relies on, the check breaks on harmless refactors and proves nothing. Leave out placeholders for UI the page does not have. The cost is a judgement a reviewer may challenge.
 
-LOCATE_WITH_SELECTOR_VARIABLES — Locate elements with `page.locator(cartPage.title)` from `playwright/selectors/selectors.js`, never with a literal CSS string.
-A literal breaks without warning when the selector changes, while purpose names stay valid when the markup changes.
+SPECIFY_EDGE_CASES_NOW — Specify each valuable edge case as its own block now, as `it.skip` with a `req()` `note` naming the blocker when it cannot run yet.
+The sign-off report lists every skipped check for manual validation. Put a product defect in `bugs` and any other blocker in `refs`. If you keep the case only in a ticket, it is lost. The cost is more pending checks in the report.
 
-SCOPE_LOCATORS_TO_PARENT — Chain a child locator from the parent of the component under test when practical, as `page.locator(cartPage.items).nth(i).locator(cartPage.item.remove)`.
-A page-wide query can match a twin element elsewhere and pass for the wrong reason.
+STATE_INTENT_IN_NOTE — State in the `req()` `note` only what the title cannot carry: the risk guarded, the rule protected, or what the block does not prove.
+If you leave the note out, a reviewer cannot tell whether a check still matters. If you repeat the title in it, the note drifts from the title. Leave it out when the outcome is self-evident. The cost is a note to keep true when the block changes.
 
-ASSERT_WITH_WEB_FIRST_MATCHERS — Assert page state with retrying matchers on a locator, such as `toHaveText`, `toHaveCount`, `toBeVisible`, `toHaveCSS`, and `toHaveURL`.
-A value read once with `innerText()` and then compared does not wait for the page, so the test fails at random. `playwright/prefer-web-first-assertions` reports the common cases.
+RECORD_PATH_STATE — Record in `req()` `preconditions` the account or data state that selects the code path under test.
+A company setting, a feature flag, or data the user already has decides which code runs. If you leave it out, a green run reads as proof for paths it never took. The cost is reading the app code to learn which state matters.
 
-AWAIT_EVERY_PLAYWRIGHT_CALL — Await every locator action, matcher, and command call.
-A missing `await` lets the test end before the step runs, so the step silently does not happen. `playwright/missing-playwright-await` reports it.
-
-EXTRACT_REUSED_INTERACTIONS — Extract reused multi-step UI interactions into `<pageName>__<action>` or `<componentName>__<action>` commands.
-One-off `click()`, `fill()`, `clear()`, and simple assertions stay inline. The cost is a command file to maintain.
-
-OPEN_PAGE_WITH_PAGE_URLS — Open the page under test with `page.goto()` and a value from `pages` in `playwright/support/urls.js`, and click through menus only when navigation is the behaviour under test.
-A chain of menu clicks breaks every page spec when the menu changes, although the page itself still works. SauceDemo answers interior routes with 404, so its specs open `/` and log in.
-
-RESTORE_STATE_IN_AFTER_ALL — Restore in the nested `test.afterAll` any page state the next When does not expect, such as a typed field or an open banner.
-Leftover state makes the next When pass or fail because of the previous one. Place the hook right after its `test.beforeAll`.
-
-WAIT_ON_RESPONSE_OR_STATE — Wait for page data with `page.waitForResponse()` started before the click, or with a retrying matcher, never with `page.waitForTimeout()`.
-A fixed wait is too short on a slow environment and wastes time on a fast one. `playwright/no-wait-for-timeout` reports it.
-
-KEEP_RUNTIME_VALUES_IN_SPEC — Keep values measured during the run, such as products read from cards, in spec-scope `let` variables, and not on the examples object.
-Runtime entity IDs are the exception and follow `ASSIGN_SOURCE_ID_ONCE`. A command returns the value, as `inventoryPage__collectAndAddProductsToCart` does, and the spec stores it.
-
-KEEP_TEST_BODIES_SHORT — Keep each `test` body near five lines, with one verified outcome.
-Add comments only when they add behaviour meaning. A long body hides which outcome failed.
+PLACE_REQ_ON_NEAREST_BLOCK — Place `req()` on the smallest block it is true for: `it` for one outcome, `context` for one action, the top `describe` for the file.
+If you put metadata on a parent that holds only for one child, the report shows it on every child. Following this costs nothing.
 
 # Validation
 
-PAGE_SCOPE_CHECK — Confirm the spec drives one page or component only, or move multi-page journeys to `playwright/e2e/ui/`.
-STRUCTURE_CHECK — Verify the spec holds exactly one top `test.describe` and nests it, nested `test.describe`, and `test`, with serial mode configured first.
-SHARED_PAGE_CHECK — Confirm the page is created in the top `test.beforeAll` and closed in the top `test.afterAll`.
-SEGMENTATION_CHECK — Verify each `test` asserts exactly one outcome.
-TITLE_CHECK — Confirm every title is unique, prefixed with page or component, and in Given/When/Then form.
-CLEANUP_CHECK — Confirm the top hooks clean up or reset state and the spec passes when run alone.
-ID_OWNERSHIP_CHECK — Verify each runtime ID is assigned once to one instance, and any second assignment of that value is a getter instead.
-SOURCE_CHECK — Confirm every asserted value resolves to a constraint, named example field, `l10n` key, or `colours` key, with no orphan literals.
-SELECTOR_CHECK — Confirm every locator uses a selector variable and no literal CSS string remains.
-WEB_FIRST_CHECK — Run `npm run lint` and confirm no `playwright/*` rule reports the spec.
-REQ_METADATA_CHECK — Verify empty `req()` fields are omitted, links sit in `refs`, bugs in `bugs`, and `note` adds meaning beyond the title.
-COMMENT_CHECK — Verify no inline priority, Jira, bug, or TODO comment remains where a `req()` field should carry it.
+PLACE_SPEC_BY_SCOPE_CHECK — Confirm an integration spec drives one page or component, and every journey across pages sits in `playwright/e2e/ui/`.
+CALL_SERIAL_MODE_FIRST_CHECK — Confirm `describe.configure({ mode: 'serial' })` is the first statement inside the top `describe`.
+DECLARE_ONE_PAGE_PER_FILE_CHECK — Confirm the page is created in the top `before`, closed in the top `after`, and no `it` takes the `page` fixture.
+GIVE_EACH_ACTION_A_CONTEXT_CHECK — Confirm each `before` or `after` that acts performs one verified user action.
+KEEP_IT_TO_ASSERTIONS_CHECK — Confirm no `it` clicks, fills, sends a request, or calls a command that acts, and each `it` asserts one outcome.
+OPEN_PAGE_WITH_PAGE_URLS_CHECK — Confirm every `page.goto()` takes a value from `pages`, unless the `context` title names navigation as the behaviour under test.
+LOCATE_WITH_SELECTOR_VARIABLES_CHECK — Confirm every `locator()` call takes a selector variable or selector function, not a string literal.
+ASSERT_PRESENCE_BEFORE_ABSENCE_CHECK — Confirm every `toHaveCount(0)` that follows an action comes after a `toBeVisible()` on the same element.
+WRITE_TITLE_AS_REQUIREMENT_CHECK — Confirm no title holds a literal boundary value, length, or price.
+SPLIT_CONTEXT_PER_USER_TYPE_CHECK — Confirm every USER_ROLE in a title is a `userRoles` key.
+ADD_TITLE_SEGMENT_FOR_SCOPE_CHECK — Confirm no middle title segment names a data state or a navigation step.
+TAKE_VALUES_FROM_SOURCES_CHECK — Confirm every typed, sent, or asserted value resolves to a constraint, a named example field, an `l10n` key, or a `colours` key.
+KEEP_RUNTIME_VALUES_IN_SPEC_CHECK — Confirm the spec writes nothing to the examples object except runtime entity IDs.
+ASSIGN_SOURCE_ID_ONCE_CHECK — Confirm each runtime ID is assigned once, and every other reader uses a getter.
+CLEAN_UP_BY_NAME_PREFIX_CHECK — Confirm the top `before` and `after` both clean up or reset state, and the spec passes when run alone.
+SPECIFY_EDGE_CASES_NOW_CHECK — Confirm every `it.skip` carries a `req()` `note` naming its blocker, with `bugs` or `refs`.
+STATE_INTENT_IN_NOTE_CHECK — Confirm no `note` repeats its block's title.
+RECORD_PATH_STATE_CHECK — Confirm a block whose outcome depends on account or data state lists that state in `preconditions`.
+LINT_CHECK — Run `npm run lint` and confirm no `custom/*` or `playwright/*` rule, such as `prefer-web-first-assertions` or `no-wait-for-timeout`, reports the spec.

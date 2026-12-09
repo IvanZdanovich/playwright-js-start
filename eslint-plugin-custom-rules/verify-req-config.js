@@ -1,7 +1,7 @@
 /**
  * ESLint rule: verify-req-config
  *
- * When a `test()` / `test.describe()` block (including .skip, .only, .fixme variants) passes requirement metadata as
+ * When an `it()` / `describe()` / `context()` block (including .skip, .only, .fixme variants) passes requirement metadata as
  * its second argument through `req({...})` from `playwright/support/req.js`, validates every field of that object.
  * `req()` is optional. A Cypress-style `{ req: {...} }` details object is reported: Playwright ignores it.
  *
@@ -11,15 +11,17 @@
  *   - refs          — non-empty array of valid HTTP/HTTPS URLs.
  *   - bugs          — non-empty array of BUG-CONTEXT-NNN strings or valid URLs; context is uppercase alphanumeric.
  *   - note          — non-empty string comment about the checks in this block.
+ *   - suppressed    — { since: 'YYYY-MM-DD', until?: 'YYYY-MM-DD', reason?: string }: a known failure kept out of the
+ *                     flaky report; needs `bugs` in the same block.
  *
- * Any field name other than the five above is reported as unknown.
+ * Any field name other than the six above is reported as unknown.
  *
  * Valid examples:
- *   test('title', req({ p: 'P1' }), async () => {})
- *   test('title', req({ p: 'P1', preconditions: ['booking created via POST'] }), async () => {})
- *   test('title', req({ bugs: ['BUG-BOOKING-002'] }), async () => {})
- *   test('title', req({ refs: ['https://jira.example.com/browse/PROJ-123'] }), async () => {})
- *   test.describe('title', req({ note: 'asserts current behaviour pending BUG-BOOKING-002 fix' }), () => {})
+ *   it('title', req({ p: 'P1' }), async () => {})
+ *   it('title', req({ p: 'P1', preconditions: ['booking created via POST'] }), async () => {})
+ *   it('title', req({ bugs: ['BUG-BOOKING-002'] }), async () => {})
+ *   it('title', req({ refs: ['https://jira.example.com/browse/PROJ-123'] }), async () => {})
+ *   context('title', req({ note: 'asserts current behaviour pending BUG-BOOKING-002 fix' }), () => {})
  */
 const { classify, isSpecFile } = require('./_test-blocks.js');
 
@@ -27,7 +29,7 @@ module.exports = {
   meta: {
     type: 'problem',
     docs: {
-      description: 'When req({...}) is passed to a test or test.describe block, validates p, preconditions, refs, bugs and rejects unknown fields',
+      description: 'When req({...}) is passed to a describe, context, or it block, validates p, preconditions, refs, bugs and rejects unknown fields',
       category: 'Best Practices',
       recommended: true,
     },
@@ -36,7 +38,9 @@ module.exports = {
   create(context) {
     if (!isSpecFile(context.filename)) return {};
     const VALID_PRIORITIES = ['P1', 'P2', 'P3'];
-    const KNOWN_FIELDS = ['p', 'preconditions', 'refs', 'bugs', 'note'];
+    const KNOWN_FIELDS = ['p', 'preconditions', 'refs', 'bugs', 'note', 'suppressed'];
+    const SUPPRESSED_FIELDS = ['since', 'until', 'reason'];
+    const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
     const BUG_ID_PATTERN = /^BUG-[A-Z0-9]+-\d{3}$/;
     const URL_PATTERN = /^https?:\/\/.+/;
 
@@ -198,6 +202,37 @@ module.exports = {
             node: reqProps.note,
             message: 'req.note must not be an empty string.',
           });
+        }
+      }
+
+      // ── Validate suppressed (a known failure kept out of the flaky report until a fix) ──
+      if (reqProps.suppressed) {
+        const suppressedNode = reqProps.suppressed.value;
+        if (suppressedNode.type !== 'ObjectExpression') {
+          context.report({ node: reqProps.suppressed, message: "req.suppressed must be an object, e.g. suppressed: { since: '2026-12-07', until: '2027-01-06', reason: '...' }." });
+        } else {
+          const fields = Object.fromEntries(suppressedNode.properties.filter((prop) => prop.key).map((prop) => [prop.key.name || prop.key.value, prop]));
+          for (const key of Object.keys(fields)) {
+            if (!SUPPRESSED_FIELDS.includes(key)) context.report({ node: fields[key], message: `Unknown field "${key}" in req.suppressed. Allowed fields: ${SUPPRESSED_FIELDS.join(', ')}.` });
+          }
+          const dateOf = (key) => {
+            if (!fields[key]) return undefined;
+            const value = getStaticValue(fields[key].value);
+            if (typeof value !== 'string' || !DATE_PATTERN.test(value) || Number.isNaN(Date.parse(value))) {
+              context.report({ node: fields[key], message: `req.suppressed.${key} must be a date string 'YYYY-MM-DD'.` });
+              return undefined;
+            }
+            return value;
+          };
+          const since = dateOf('since');
+          const until = dateOf('until');
+          if (!fields.since) context.report({ node: reqProps.suppressed, message: "req.suppressed.since is required: the date the failure was suppressed, 'YYYY-MM-DD'." });
+          if (since && until && until < since) context.report({ node: fields.until, message: 'req.suppressed.until must not be before req.suppressed.since.' });
+          if (fields.reason) {
+            const reason = getStaticValue(fields.reason.value);
+            if (typeof reason !== 'string' || reason.trim() === '') context.report({ node: fields.reason, message: 'req.suppressed.reason must be a non-empty string literal.' });
+          }
+          if (!reqProps.bugs) context.report({ node: reqProps.suppressed, message: "req.suppressed needs req.bugs in the same block: name the bug that makes the test fail, e.g. bugs: ['BUG-CART-001']." });
         }
       }
     }

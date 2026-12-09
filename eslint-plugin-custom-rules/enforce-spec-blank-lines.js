@@ -72,15 +72,15 @@ module.exports = {
   meta: {
     type: 'layout',
     docs: {
-      description: 'Enforce consistent blank lines in spec files: no blank lines between test/hook blocks, one blank line required before each nested test.describe (context).',
+      description: 'Enforce consistent blank lines in spec files: no blank lines between it/hook blocks, one blank line required before each context.',
       category: 'Stylistic Issues',
       recommended: true,
     },
     fixable: 'whitespace',
     schema: [],
     messages: {
-      missingBlankLineBeforeContext: "Expected a blank line before a nested 'test.describe' block.",
-      unexpectedBlankLine: "Unexpected blank line(s) before '{{name}}' block. Remove blank lines between test/hook blocks.",
+      missingBlankLineBeforeContext: "Expected a blank line before a 'context' block.",
+      unexpectedBlankLine: "Unexpected blank line(s) before '{{name}}' block. Remove blank lines between it/hook blocks.",
     },
   },
 

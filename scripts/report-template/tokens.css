@@ -1,14 +1,14 @@
-/* Brand tokens for the sign-off report: colours (Cypress palette, matching logo.png) and typography. */
+/* Brand tokens for the sign-off report and the dashboard: colours (Playwright palette, matching logo.png) and typography. */
 :root {
-  --brand-ink: #1b1e2e;
-  --brand-primary: #4956e3;
-  --brand-primary-strong: #3a46cc;
-  --brand-accent: #1fa971;
+  --brand-ink: #1f323b;
+  --brand-primary: #2d4552;
+  --brand-primary-strong: #1f323b;
+  --brand-accent: #2ead33;
   --brand-gradient: linear-gradient(90deg, var(--brand-primary), var(--brand-accent));
   --surface: #ffffff;
-  --surface-muted: #f3f4fa;
-  --surface-tint: #eef0fd;
-  --border: #e1e3ed;
+  --surface-muted: #f3f6f7;
+  --surface-tint: #e8f5e9;
+  --border: #dde4e7;
   --text: #2e3247;
   --text-muted: #5a5f7a;
   --status-passed: #00814d;
@@ -18,6 +18,9 @@
   --priority-p1: #c62b49;
   --priority-p2: #a85200;
   --priority-p3: #3a46cc;
+  /* The brand colours the dashboard's dark theme uses for links, focus and the active tab: light enough on dark grey. */
+  --brand-primary-on-dark: #6fd474;
+  --brand-accent-on-dark: #6fd474;
   --font-body: 'Helvetica Neue', Helvetica, Arial, sans-serif;
   --font-mono: 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace;
   --font-size-base: 10.5pt;

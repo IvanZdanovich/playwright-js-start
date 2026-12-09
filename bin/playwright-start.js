@@ -24,8 +24,60 @@ const COLORS = {
   magenta: '\x1b[35m',
 };
 
-// Optional modules configuration
+// Optional modules configuration. Together the modules own every template file, npm script, and devDependency, so
+// selecting all of them in Specific Files mode yields the same runnable project as Full Setup. `requires` names
+// modules a module cannot work without; Specific Files mode adds them unless the target already has them.
 const OPTIONAL_MODULES = {
+  core: {
+    name: 'Core Framework',
+    description: 'Playwright config, the playwright/ suite (constraints, examples, specs, commands, selectors, fixtures), the spec reporter, environments, bug log, and l10n/colours tooling',
+    files: [
+      'playwright/',
+      'playwright.config.js',
+      'config/',
+      'bug-log/',
+      'scripts/l10n.js',
+      'scripts/l10n-lib.js',
+      'scripts/colours.js',
+      'scripts/colours-lib.js',
+      'scripts/flat-map-cli.js',
+      'scripts/flat-map-lib.js',
+      'scripts/rename-commands.js',
+      'scripts/spec-reporter.js',
+      'scripts/__tests__/spec-reporter.test.js',
+      'scripts/__tests__/spec-reporter/',
+      // playwright.config.js saves each local run through this reporter, for the dashboard's Local runs tab.
+      'scripts/local-run-reporter.js',
+      'scripts/local-runs-lib.js',
+      'scripts/git-exec-lib.js',
+      '.gitattributes',
+    ],
+    scripts: {
+      test: 'playwright test',
+      'test:scripts': "node --test 'scripts/__tests__/*.test.js'",
+      'test:api': 'playwright test --project=integration-api',
+      'test:ui': 'playwright test --project=integration-ui --project=e2e-ui',
+      debug: 'playwright test --ui',
+      l10n: 'node scripts/l10n.js',
+      'l10n:gen-types': 'node scripts/l10n.js types',
+      'l10n:add': 'node scripts/l10n.js add',
+      'l10n:remove': 'node scripts/l10n.js remove',
+      'l10n:rename': 'node scripts/l10n.js rename',
+      'l10n:list': 'node scripts/l10n.js list',
+      'l10n:validate': 'node scripts/l10n.js validate',
+      colours: 'node scripts/colours.js',
+      'colours:gen-types': 'node scripts/colours.js types',
+      'colours:add': 'node scripts/colours.js add',
+      'colours:remove': 'node scripts/colours.js remove',
+      'colours:rename': 'node scripts/colours.js rename',
+      'colours:list': 'node scripts/colours.js list',
+      'colours:validate': 'node scripts/colours.js validate',
+      'sync:colours': 'node scripts/colours.js sync',
+      'sync:l10n': 'node scripts/l10n.js sync',
+      sync: 'node scripts/colours.js sync && node scripts/l10n.js sync',
+    },
+    devDependencies: ['@playwright/test', '@types/node'],
+  },
   eslintCustomRules: {
     name: 'ESLint Custom Rules',
     description: 'Custom ESLint rules for test title standardization, validation, and JSON structure definitions',
@@ -37,6 +89,8 @@ const OPTIONAL_MODULES = {
       'hooks:setup': 'node scripts/setup-git-hooks.js',
       // Guarded so `npm install` keeps working if the hook script is later removed.
       postinstall: "node -e \"const fs=require('fs');if(fs.existsSync('scripts/setup-git-hooks.js')){require('child_process').spawnSync(process.execPath,['scripts/setup-git-hooks.js'],{stdio:'inherit'})}\"",
+      format: 'prettier --write .',
+      'format:check': 'prettier --check .',
     },
     devDependencies: ['@eslint/js', 'eslint', 'eslint-config-prettier', 'eslint-plugin-playwright', 'eslint-plugin-prettier', 'globals', 'prettier'],
   },
@@ -44,11 +98,13 @@ const OPTIONAL_MODULES = {
     name: 'Documentation',
     description: 'Comprehensive testing guidelines, conventions, best practices, and bug logging system',
     files: ['docs/'],
+    requires: ['core'],
   },
   claudeSkills: {
     name: 'Claude Skills',
     description: 'Claude Code skills and path-scoped rules for AI-assisted test writing, constraints, examples, and documentation workflows',
     files: ['.claude/', 'CLAUDE.md'],
+    requires: ['core'],
   },
   guidanceCheck: {
     name: 'Guidance Reference Check',
@@ -58,19 +114,35 @@ const OPTIONAL_MODULES = {
   },
   githubWorkflow: {
     name: 'GitHub Actions Workflow',
-    description: 'CI/CD workflows for automated test execution on GitHub (optional report steps need the Test Reports module)',
+    description: 'CI/CD workflow that checks formatting, lint, rules, and guidance, runs the suite, and records flaky-test results',
     files: ['.github/workflows/'],
+    // The workflow runs test:rules, validate, and scripts/collect-test-results.js on every push.
+    requires: ['core', 'eslintCustomRules', 'guidanceCheck', 'testReports'],
   },
   testReports: {
     name: 'Test Reports',
-    description: 'Coverage gap analysis, flaky test analysis with suppressions, and the HTML sign-off report',
+    description: 'Coverage gap analysis, flaky test analysis with suppressions, the HTML sign-off report, and the test dashboard',
     files: [
       'scripts/analyze-coverage-gaps.js',
       'scripts/analyze-flaky-tests.js',
       'scripts/collect-test-results.js',
+      'scripts/ledger-lib.js',
       'scripts/manage-flaky-suppressions.js',
-      'scripts/flaky-suppressions.json',
-      'scripts/flaky-suppressions.schema.json',
+      'scripts/flaky-suppressions-lib.js',
+      'scripts/spec-suppressions-lib.js',
+      'scripts/bug-references-lib.js',
+      'scripts/check-references.js',
+      'scripts/local-runs-lib.js',
+      'scripts/local-runs.js',
+      'scripts/dashboard/',
+      'scripts/__tests__/dashboard.test.js',
+      'scripts/__tests__/suppressions.test.js',
+      'scripts/__tests__/local-runs.test.js',
+      'scripts/excluded-runs.json',
+      'scripts/excluded-runs.schema.json',
+      // Temporary: moves an earlier version's scripts/flaky-suppressions.json into the specs and excluded-runs.json.
+      'scripts/migrate-flaky-suppressions.js',
+      'scripts/__tests__/migrate-flaky-suppressions.test.js',
       'scripts/generate-signoff-report.js',
       'scripts/playwright-report-lib.js',
       'scripts/report-template/',
@@ -80,19 +152,30 @@ const OPTIONAL_MODULES = {
       // Expected app structure that the coverage gap analysis compares specs against.
       'eslint-plugin-custom-rules/app-structure/',
     ],
+    requires: ['core'],
     scripts: {
       'report:coverage': 'node scripts/analyze-coverage-gaps.js --type=all --format=markdown --output=reports/coverage-gaps.md',
+      'report:coverage:integration-ui': 'node scripts/analyze-coverage-gaps.js --type=integration-ui --format=markdown --output=reports/coverage-integration-ui.md',
+      'report:coverage:integration-api': 'node scripts/analyze-coverage-gaps.js --type=integration-api --format=markdown --output=reports/coverage-integration-api.md',
+      'report:coverage:e2e-ui': 'node scripts/analyze-coverage-gaps.js --type=e2e-ui --format=markdown --output=reports/coverage-e2e-ui.md',
       'report:coverage:check': 'node scripts/analyze-coverage-gaps.js --type=all --threshold=80',
       'report:flaky': 'node scripts/analyze-flaky-tests.js --output reports/flaky-tests.md',
       'report:flaky:all': 'node scripts/analyze-flaky-tests.js --output reports/flaky-tests-all.md',
       'report:flaky:qa': 'node scripts/analyze-flaky-tests.js --env qa --output reports/flaky-tests-qa.md',
       'report:flaky:dev': 'node scripts/analyze-flaky-tests.js --env dev --output reports/flaky-tests-dev.md',
-      'report:suppress': 'node scripts/manage-flaky-suppressions.js --add',
-      'report:unsuppress': 'node scripts/manage-flaky-suppressions.js --remove',
-      'report:suppress-run': 'node scripts/manage-flaky-suppressions.js --add-runs',
-      'report:unsuppress-run': 'node scripts/manage-flaky-suppressions.js --remove-runs',
-      'report:review': 'node scripts/manage-flaky-suppressions.js --review',
+      'report:flaky:suppress': 'node scripts/manage-flaky-suppressions.js --add',
+      'report:flaky:unsuppress': 'node scripts/manage-flaky-suppressions.js --remove',
+      'report:flaky:exclude-run': 'node scripts/manage-flaky-suppressions.js --exclude-runs',
+      'report:flaky:restore-run': 'node scripts/manage-flaky-suppressions.js --restore-runs',
+      'report:flaky:migrate': 'node scripts/migrate-flaky-suppressions.js',
+      'report:flaky:review': 'node scripts/manage-flaky-suppressions.js --review',
+      'report:flaky:manage': 'node scripts/manage-flaky-suppressions.js',
       'report:signoff': 'node scripts/generate-signoff-report.js',
+      dashboard: 'node scripts/dashboard/server.js',
+      'dashboard:build': 'node scripts/dashboard/build.js',
+      'dashboard:summary': 'node scripts/dashboard/summary.js',
+      'check:references': 'node scripts/check-references.js',
+      'local-runs': 'node scripts/local-runs.js',
     },
     devDependencies: ['espree'],
   },
@@ -100,10 +183,16 @@ const OPTIONAL_MODULES = {
     name: 'Docker Support',
     description: 'Dockerfile for containerized test execution',
     files: ['Dockerfile', '.dockerignore'],
+    requires: ['core'],
   },
 };
 
 let rl;
+
+// Answers are queued as lines arrive, so piped input (`printf '2\ny\n' | npx ...`) feeds every prompt in order
+// instead of dropping lines that arrive before the next question is asked.
+const bufferedLines = [];
+const waitingAnswers = [];
 
 function getReadline() {
   if (!rl) {
@@ -111,15 +200,31 @@ function getReadline() {
       input: process.stdin,
       output: process.stdout,
     });
+    rl.on('line', (line) => {
+      const waiting = waitingAnswers.shift();
+      if (waiting) waiting.resolve(line);
+      else bufferedLines.push(line);
+    });
+    rl.on('close', () => {
+      for (const waiting of waitingAnswers.splice(0)) waiting.reject(new Error('Input ended before every question was answered'));
+    });
   }
   return rl;
 }
 
 function question(query) {
-  return new Promise((resolve) => {
-    getReadline().question(query, (answer) => {
-      resolve(answer);
-    });
+  const reader = getReadline();
+  return new Promise((resolve, reject) => {
+    if (bufferedLines.length > 0) {
+      process.stdout.write(`${query}\n`);
+      resolve(bufferedLines.shift());
+    } else if (reader.closed) {
+      reject(new Error('Input ended before every question was answered'));
+    } else {
+      reader.setPrompt(query);
+      reader.prompt();
+      waitingAnswers.push({ resolve, reject });
+    }
   });
 }
 
@@ -157,29 +262,14 @@ ${COLORS.bright}${COLORS.blue}╔═══════════════�
   `);
 }
 
-function copyDirectory(source, destination) {
-  if (!fs.existsSync(destination)) {
-    fs.mkdirSync(destination, { recursive: true });
-  }
-
-  const entries = fs.readdirSync(source, { withFileTypes: true });
-
-  for (const entry of entries) {
-    const sourcePath = path.join(source, entry.name);
-    const destPath = path.join(destination, entry.name);
-
-    if (entry.isDirectory()) {
-      copyDirectory(sourcePath, destPath);
-    } else {
-      fs.copyFileSync(sourcePath, destPath);
-    }
-  }
-}
-
 // --- Update / manifest helpers --------------------------------------------
 
 // Files that must never be overwritten or deleted by an update because they are
 // owned by the user (credentials, dependency manifests, VCS metadata).
+// Data files an earlier version shipped that an update must keep, although the template dropped them, until the project
+// migrates them: scripts/flaky-suppressions.json holds suppressions only `npm run report:flaky:migrate` can move.
+const RETIRED_DATA_FILES = new Set(['scripts/flaky-suppressions.json']);
+
 function isExcludedFromUpdate(relPath) {
   const normalized = relPath.split(path.sep).join('/');
 
@@ -187,13 +277,18 @@ function isExcludedFromUpdate(relPath) {
   if (normalized === 'package-lock.json') return true;
   if (normalized === 'yarn.lock') return true;
   if (normalized === MANIFEST_FILE) return true;
+  if (RETIRED_DATA_FILES.has(normalized)) return true;
   if (normalized.startsWith('.git/')) return true;
   if (normalized.startsWith('node_modules/')) return true;
 
   // The bin/ folder is the CLI tooling that ships with the template package
   // itself — it must never be copied into a consumer project.
   if (normalized.startsWith('bin/')) return true;
+  // README images and logos: the template's own showcase, not part of a project.
+  if (normalized.startsWith('assets/')) return true;
   if (normalized === '.github/workflows/cli-tests.yml') return true;
+  // The template's own sponsor button: a generated project is not funded by its author.
+  if (normalized === '.github/FUNDING.yml') return true;
 
   // Preserve user credentials but keep the example file up to date.
   return /^playwright\/sensitive-data\//.test(normalized) && !normalized.endsWith('env-users.example.json');
@@ -202,7 +297,7 @@ function isExcludedFromUpdate(relPath) {
 // Data files the project edits over time (logged bugs, flaky suppressions,
 // auto-tightened lint thresholds). An update creates them when missing but never
 // overwrites an existing copy.
-const SEED_ONLY_FILES = new Set(['bug-log/bug-log.json', 'scripts/flaky-suppressions.json', 'scripts/thresholds.json']);
+const SEED_ONLY_FILES = new Set(['bug-log/bug-log.json', 'scripts/excluded-runs.json', 'scripts/thresholds.json']);
 
 function isSeedOnlyFile(relPath) {
   return SEED_ONLY_FILES.has(relPath.split(path.sep).join('/'));
@@ -324,10 +419,11 @@ ${COLORS.bright}${COLORS.cyan}Setup Mode Selection:${COLORS.reset}
 
   ${COLORS.green}1.${COLORS.reset} ${COLORS.bright}Full Setup${COLORS.reset} - Install complete framework with all features
      └─ Includes: Complete test suite, ESLint rules, documentation, Claude Skills,
-        GitHub workflows, parallel runner, Docker support
+        GitHub workflows, Docker support
 
   ${COLORS.yellow}2.${COLORS.reset} ${COLORS.bright}Specific Files${COLORS.reset} - Choose which modules to include
      └─ Copy only the features you need for your project
+        Modules another module needs are added for you (most need Core Framework)
         Tip: pass ${COLORS.bright}.${COLORS.reset} to copy into the current directory
 
   ${COLORS.magenta}3.${COLORS.reset} ${COLORS.bright}Update Existing Project${COLORS.reset} - Refresh an existing project in place
@@ -381,7 +477,24 @@ async function cloneTemplate(projectName) {
   }
 }
 
-async function copyOrUpdatePackageJson(projectPath, selectedModules, tempPath) {
+// Merges the selected modules' scripts and devDependencies into the project's package.json, creating it when missing.
+// Dependency versions always follow the template. A script name the project already uses keeps its command unless
+// `overwriteScripts` is set (update mode, where the scripts belong to the template), so a project's own `test` or
+// `lint` survives; the skipped names are logged so the user can reconcile them.
+// Scripts that earlier template versions added under another name. Merging removes one only while it still holds the
+// template's command, so a script the user changed is kept.
+const RETIRED_SCRIPTS = {
+  'report:suppress': 'node scripts/manage-flaky-suppressions.js --add',
+  'report:unsuppress': 'node scripts/manage-flaky-suppressions.js --remove',
+  'report:suppress-run': 'node scripts/manage-flaky-suppressions.js --add-runs',
+  'report:unsuppress-run': 'node scripts/manage-flaky-suppressions.js --remove-runs',
+  'report:review': 'node scripts/manage-flaky-suppressions.js --review',
+  'report:flaky:suppress-run': 'node scripts/manage-flaky-suppressions.js --add-runs',
+  'report:flaky:unsuppress-run': 'node scripts/manage-flaky-suppressions.js --remove-runs',
+};
+
+async function copyOrUpdatePackageJson(projectPath, selectedModules, tempPath, options = {}) {
+  const { overwriteScripts = false } = options;
   logStep('2/2', 'Configuring package.json...');
 
   const packageJsonPath = path.join(projectPath, 'package.json');
@@ -401,16 +514,10 @@ async function copyOrUpdatePackageJson(projectPath, selectedModules, tempPath) {
 
   for (const [key, module] of Object.entries(OPTIONAL_MODULES)) {
     if (selectedModules[key]) {
-      // Add scripts
-      if (module.scripts) {
-        Object.assign(scriptsToAdd, module.scripts);
-      }
-      // Add dependencies
-      if (module.devDependencies) {
-        for (const dep of module.devDependencies) {
-          if (sourcePackageJson.devDependencies?.[dep]) {
-            depsToAdd[dep] = sourcePackageJson.devDependencies[dep];
-          }
+      Object.assign(scriptsToAdd, module.scripts);
+      for (const dep of module.devDependencies || []) {
+        if (sourcePackageJson.devDependencies?.[dep]) {
+          depsToAdd[dep] = sourcePackageJson.devDependencies[dep];
         }
       }
     }
@@ -418,29 +525,28 @@ async function copyOrUpdatePackageJson(projectPath, selectedModules, tempPath) {
 
   let packageJson;
 
-  // Check if package.json exists in target directory
   if (fs.existsSync(packageJsonPath)) {
-    // Merge into existing package.json
     log('  Merging scripts and dependencies into existing package.json...', 'cyan');
     packageJson = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8'));
 
-    // Merge scripts
-    if (!packageJson.scripts) {
-      packageJson.scripts = {};
+    const existingScripts = packageJson.scripts || {};
+    const keptScripts = overwriteScripts ? [] : Object.keys(scriptsToAdd).filter((name) => name in existingScripts && existingScripts[name] !== scriptsToAdd[name]);
+    for (const name of keptScripts) delete scriptsToAdd[name];
+    packageJson.scripts = { ...existingScripts, ...scriptsToAdd };
+    for (const [name, command] of Object.entries(RETIRED_SCRIPTS)) {
+      if (packageJson.scripts[name] === command) delete packageJson.scripts[name];
     }
-    Object.assign(packageJson.scripts, scriptsToAdd);
-
-    // Merge devDependencies
-    if (!packageJson.devDependencies) {
-      packageJson.devDependencies = {};
-    }
-    Object.assign(packageJson.devDependencies, depsToAdd);
+    packageJson.devDependencies = { ...packageJson.devDependencies, ...depsToAdd };
 
     log('  ✓ Scripts and dependencies merged', 'green');
+    if (keptScripts.length > 0) {
+      log(`  Kept your own command for: ${keptScripts.join(', ')}. The template's versions are in its package.json.`, 'yellow');
+    }
   } else {
-    // Create new package.json
     log('  Creating new package.json...', 'cyan');
     packageJson = {
+      name: path.basename(path.resolve(projectPath)),
+      private: true,
       scripts: scriptsToAdd,
       devDependencies: depsToAdd,
     };
@@ -453,10 +559,95 @@ async function copyOrUpdatePackageJson(projectPath, selectedModules, tempPath) {
   log('Package.json configured', 'green');
 }
 
-async function copySpecificFiles(projectName, selectedModules) {
+function belongsToModule(module, relPath) {
+  return module.files.some((entry) => (entry.endsWith('/') ? relPath.startsWith(entry) : relPath === entry));
+}
+
+// A requirement counts as present when the target already has the module's first entry (for Core, a playwright/
+// folder), so adding a module to an existing project never re-copies, and overwrites, the user's own suite.
+function isModulePresent(projectPath, key) {
+  return fs.existsSync(path.join(projectPath, OPTIONAL_MODULES[key].files[0]));
+}
+
+// Adds every module a selected module requires, transitively, unless the target already has it. Returns the final
+// selection and the added modules with the names of the modules that needed them.
+function resolveModuleRequirements(selectedModules, projectPath) {
+  const resolved = { ...selectedModules };
+  const added = [];
+  const pending = Object.keys(resolved).filter((key) => resolved[key]);
+
+  while (pending.length > 0) {
+    const key = pending.shift();
+    for (const required of OPTIONAL_MODULES[key].requires || []) {
+      if (resolved[required] || isModulePresent(projectPath, required)) continue;
+      resolved[required] = true;
+      added.push({ key: required, neededBy: key });
+      pending.push(required);
+    }
+  }
+
+  return { modules: resolved, added };
+}
+
+// Appends the template's ignore rules that the project's .gitignore lacks (credentials, reports, generated types),
+// in template order so a negation still follows the rule it negates. Returns how many rules were added.
+function mergeGitignore(projectPath, templatePath) {
+  const templateIgnore = path.join(templatePath, '.gitignore');
+  if (!fs.existsSync(templateIgnore)) return 0;
+
+  const target = path.join(projectPath, '.gitignore');
+  const templateRules = fs
+    .readFileSync(templateIgnore, 'utf8')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line && !line.startsWith('#'));
+  if (!fs.existsSync(target)) {
+    fs.copyFileSync(templateIgnore, target);
+    return templateRules.length;
+  }
+
+  const current = fs.readFileSync(target, 'utf8');
+  const existing = new Set(current.split('\n').map((line) => line.trim()));
+  const missing = templateRules.filter((rule) => !existing.has(rule));
+  if (missing.length === 0) return 0;
+
+  const separator = current.endsWith('\n') || current === '' ? '' : '\n';
+  fs.writeFileSync(target, `${current}${separator}\n# Added by playwright-js-start\n${missing.join('\n')}\n`);
+  return missing.length;
+}
+
+// Copies the selected modules, plus the modules they require, and returns the final selection.
+// Temporary, with scripts/migrate-flaky-suppressions.js: the CLI runs the migration after every setup and update, and
+// the script removes itself, its test, and its npm script once there is nothing left to migrate.
+const FLAKY_MIGRATION_SCRIPT = 'scripts/migrate-flaky-suppressions.js';
+
+/**
+ * Runs the flaky-suppressions migration in the project, if the project has it.
+ * @returns {'absent'|'removed'|'needs-install'|'kept'} removed: nothing is left of the migration; needs-install: an old
+ * file waits for `npm install`; kept: entries the script could not place stay in the old file.
+ */
+function finishFlakyMigration(projectPath) {
+  const script = path.join(projectPath, FLAKY_MIGRATION_SCRIPT);
+  if (!fs.existsSync(script)) return 'absent';
+  const hasLegacy = fs.existsSync(path.join(projectPath, 'scripts', 'flaky-suppressions.json'));
+  if (hasLegacy && !fs.existsSync(path.join(projectPath, 'node_modules'))) return 'needs-install';
+  const run = spawnSync(process.execPath, [script], { cwd: projectPath, stdio: hasLegacy ? 'inherit' : 'pipe' });
+  return run.status === 0 && !fs.existsSync(script) ? 'removed' : 'kept';
+}
+
+function reportFlakyMigration(outcome) {
+  if (outcome === 'needs-install') log('  scripts/flaky-suppressions.json is from an earlier version: run "npm install", then "npm run report:flaky:migrate".', 'yellow');
+  if (outcome === 'kept') log('  Some suppressions stay in scripts/flaky-suppressions.json (see above): fix them, then run "npm run report:flaky:migrate".', 'yellow');
+}
+
+async function copySpecificFiles(projectName, requestedModules) {
   logStep('1/2', 'Copying selected files...');
 
   const projectPath = path.resolve(projectName);
+  const { modules: selectedModules, added } = resolveModuleRequirements(requestedModules, projectPath);
+  for (const { key, neededBy } of added) {
+    log(`  + ${OPTIONAL_MODULES[key].name} added: ${OPTIONAL_MODULES[neededBy].name} needs it`, 'yellow');
+  }
   const tempPath = fs.mkdtempSync(path.join(os.tmpdir(), 'playwright-start-clone-'));
 
   try {
@@ -467,39 +658,29 @@ async function copySpecificFiles(projectName, selectedModules) {
     // Create project directory
     fs.mkdirSync(projectPath, { recursive: true });
 
-    // Track every file copied so an update can later manage them.
+    // Copy the selected modules' files from the template's managed file list, so exclusions (bin/, credentials) and
+    // seed-only project data hold inside directories too. Every file is recorded so an update can manage it later.
+    const templateFiles = buildTemplateFileList(tempPath);
     const installedFiles = [];
 
-    // Copy only selected module files
     for (const [key, module] of Object.entries(OPTIONAL_MODULES)) {
-      if (selectedModules[key]) {
-        for (const filePath of module.files) {
-          const sourcePath = path.join(tempPath, filePath);
-          const destPath = path.join(projectPath, filePath);
-
-          if (fs.existsSync(sourcePath)) {
-            // Create destination directory if needed
-            const destDir = path.dirname(destPath);
-            if (!fs.existsSync(destDir)) {
-              fs.mkdirSync(destDir, { recursive: true });
-            }
-
-            // Copy file or directory
-            if (fs.statSync(sourcePath).isDirectory()) {
-              copyDirectory(sourcePath, destPath);
-              for (const rel of buildTemplateFileList(sourcePath)) {
-                installedFiles.push(`${filePath.replace(/\/$/, '')}/${rel}`);
-              }
-            } else {
-              if (!(isSeedOnlyFile(filePath) && fs.existsSync(destPath))) {
-                fs.copyFileSync(sourcePath, destPath);
-              }
-              installedFiles.push(filePath);
-            }
-          }
+      if (!selectedModules[key]) continue;
+      for (const rel of templateFiles.filter((file) => belongsToModule(module, file))) {
+        const destPath = path.join(projectPath, rel);
+        if (!(isSeedOnlyFile(rel) && fs.existsSync(destPath))) {
+          fs.mkdirSync(path.dirname(destPath), { recursive: true });
+          fs.copyFileSync(path.join(tempPath, rel), destPath);
         }
-        log(`  ✓ ${module.name} copied`, 'green');
+        installedFiles.push(rel);
       }
+      log(`  ✓ ${module.name} copied`, 'green');
+    }
+
+    if (selectedModules.core) {
+      const createdCredentialFiles = createSensitiveDataFilesFromExample(projectPath);
+      if (createdCredentialFiles.length > 0) log(`  ✓ Credential file(s) created from example: ${createdCredentialFiles.join(', ')}`, 'green');
+      const addedIgnoreRules = mergeGitignore(projectPath, tempPath);
+      if (addedIgnoreRules > 0) log(`  ✓ ${addedIgnoreRules} rule(s) added to .gitignore`, 'green');
     }
 
     // Copy or update package.json with selected module scripts/dependencies
@@ -508,11 +689,13 @@ async function copySpecificFiles(projectName, selectedModules) {
     // Record installed files so a future update can manage them.
     const templateVersion = getTemplateVersion(tempPath);
     writeManifest(projectPath, installedFiles, templateVersion);
+    reportFlakyMigration(finishFlakyMigration(projectPath));
 
     // Clean up temp directory
     fs.rmSync(tempPath, { recursive: true, force: true });
 
     log('Selected files copied successfully', 'green');
+    return selectedModules;
   } catch (error) {
     // Clean up on error
     if (fs.existsSync(tempPath)) {
@@ -645,7 +828,7 @@ async function updateProject(target) {
     for (const key of Object.keys(OPTIONAL_MODULES)) {
       allModules[key] = true;
     }
-    await copyOrUpdatePackageJson(projectPath, allModules, tempPath);
+    await copyOrUpdatePackageJson(projectPath, allModules, tempPath, { overwriteScripts: true });
 
     const createdCredentialFiles = createSensitiveDataFilesFromExample(projectPath);
     if (createdCredentialFiles.length > 0) {
@@ -661,6 +844,7 @@ async function updateProject(target) {
     log(`  ✓ ${deleted} obsolete file(s) removed`, 'green');
 
     writeManifest(projectPath, newFiles, templateVersion);
+    reportFlakyMigration(finishFlakyMigration(projectPath));
 
     logStep('5/5', 'Staging changes for review...');
     if (gitAvailable) {
@@ -790,6 +974,7 @@ async function installFullIntoExistingDirectory(projectPath) {
     logStep('4/4', 'Installing dependencies...');
     log('This may take a few minutes...', 'yellow');
     runNpmInstall(projectPath, 'Run "npm install" manually.');
+    reportFlakyMigration(finishFlakyMigration(projectPath));
   } finally {
     if (fs.existsSync(tempPath)) {
       fs.rmSync(tempPath, { recursive: true, force: true });
@@ -861,7 +1046,6 @@ function printSuccessMessage(projectName, setupMode, selectedModules) {
   ${COLORS.cyan}2. Run tests:${COLORS.reset}
      npx playwright install --with-deps chromium  ${COLORS.yellow}# Install the browser once${COLORS.reset}
      npm run test              ${COLORS.yellow}# Run all tests in headless mode${COLORS.reset}
-     npm run test:parallel     ${COLORS.yellow}# Run spec files in parallel workers${COLORS.reset}
 ${lintScript}     npm run debug             ${COLORS.yellow}# Open Playwright UI mode${COLORS.reset}
 
 ${docsSection}`;
@@ -883,10 +1067,18 @@ ${navigationStep}
 
   ${COLORS.cyan}3. Install dependencies:${COLORS.reset}
      npm install
+${
+  selectedModules.core
+    ? `     npx playwright install --with-deps chromium  ${COLORS.yellow}# Install the browser once${COLORS.reset}
 
+  ${COLORS.cyan}4. Run tests:${COLORS.reset}
+     npm run test              ${COLORS.yellow}# Run all tests in headless mode${COLORS.reset}
+`
+    : `
   ${COLORS.cyan}4. Start using the files!${COLORS.reset}
      ${COLORS.yellow}# All selected modules are ready to use${COLORS.reset}
-
+`
+}
 ${docsSection}`;
   }
 
@@ -1030,6 +1222,7 @@ async function main() {
         // Execute full setup steps (5 steps) for a fresh directory
         await cloneTemplate(projectName);
         pruneCliTooling(path.resolve(projectName), projectName);
+        finishFlakyMigration(path.resolve(projectName));
         await cleanupGitHistory(projectName);
         await setupSensitiveData(projectName, setupMode, { overwriteExisting: true });
 
@@ -1050,7 +1243,7 @@ async function main() {
       log('\nModule selection complete', 'green');
 
       // Execute specific files setup steps (only 2 steps - no git, no npm)
-      await copySpecificFiles(projectName, selectedModules);
+      selectedModules = await copySpecificFiles(projectName, selectedModules);
 
       log('\nFiles copied successfully!', 'green');
     }
@@ -1082,10 +1275,13 @@ if (require.main === module) {
 module.exports = {
   OPTIONAL_MODULES,
   pruneCliTooling,
+  RETIRED_SCRIPTS,
   MANIFEST_FILE,
   validateProjectName,
-  copyDirectory,
   copySpecificFiles,
+  belongsToModule,
+  resolveModuleRequirements,
+  mergeGitignore,
   copyOrUpdatePackageJson,
   isExcludedFromUpdate,
   isSeedOnlyFile,
@@ -1096,6 +1292,7 @@ module.exports = {
   getTemplateVersion,
   syncTemplateFiles,
   deleteObsoleteFiles,
+  finishFlakyMigration,
   createSensitiveDataFilesFromExample,
   runNpmInstall,
   updateProject,

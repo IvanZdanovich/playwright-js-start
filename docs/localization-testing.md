@@ -4,7 +4,7 @@ Tests assert localized UI text through the `l10n` map imported from `playwright/
 Keys are flat and dot-namespaced, and the key string is the contract with the application.
 
 ```javascript
-import { l10n } from '../../support/l10n';
+import { l10n } from '../../support'; // in a command: '../../support/l10n'
 
 await expect(page.locator(inventoryPage.title)).toHaveText(l10n['inventoryPage.title']);
 ```

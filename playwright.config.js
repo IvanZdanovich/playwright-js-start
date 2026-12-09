@@ -24,13 +24,16 @@ module.exports = defineConfig({
   fullyParallel: false,
   workers: process.env.PARALLEL_STREAMS ? Number(process.env.PARALLEL_STREAMS) : undefined,
   forbidOnly: Boolean(process.env.CI),
-  // No retries, as in the Cypress source: a failure fails the run and reaches the flaky ledger. A retry that passes
-  // would end the run green and hide the failure from the ledger, which records only final failures.
+  // No retries, as in the Cypress source: a passing retry would turn the run green and keep its failure out of the
+  // results. Flakiness is measured across runs. If retries are ever enabled, the CI collector records the tests that
+  // needed one under `retried`.
   retries: 0,
   timeout: 60_000,
   expect: { timeout: TIMEOUTS.uiAssertion },
   outputDir: 'test-results',
-  reporter: [['list'], ['json', { outputFile: 'reports/results.json' }], ['html', { outputFolder: 'reports/html', open: 'never' }]],
+  // spec-reporter prints each file as a describe/context/it tree; pass --reporter=list for live per-test lines.
+  // local-run-reporter saves each local run for the dashboard's Local runs tab, after the JSON report is written.
+  reporter: [['./scripts/spec-reporter.js'], ['json', { outputFile: 'reports/results.json' }], ['html', { outputFolder: 'reports/html', open: 'never' }], ['./scripts/local-run-reporter.js']],
   use: {
     baseURL: environment.baseUrl,
     testIdAttribute: 'data-test',
@@ -40,9 +43,8 @@ module.exports = defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
-    { name: 'setup', testMatch: /support\/auth\.setup\.js$/, use: browserUse },
     { name: 'integration-api', testMatch: /integration\/api\/.*\.api\.spec\.js$/ },
-    { name: 'integration-ui', testMatch: /integration\/ui\/.*\.ui\.spec\.js$/, dependencies: ['setup'], use: browserUse },
-    { name: 'e2e-ui', testMatch: /e2e\/ui\/.*\.ui\.spec\.js$/, dependencies: ['setup'], use: browserUse },
+    { name: 'integration-ui', testMatch: /integration\/ui\/.*\.ui\.spec\.js$/, use: browserUse },
+    { name: 'e2e-ui', testMatch: /e2e\/ui\/.*\.ui\.spec\.js$/, use: browserUse },
   ],
 });

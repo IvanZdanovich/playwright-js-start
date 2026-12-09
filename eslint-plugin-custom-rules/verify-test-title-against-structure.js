@@ -1,29 +1,51 @@
 const path = require('path');
 const fs = require('fs');
-const { readParsedCached } = require('./_scan-cache.js');
+const { readParsedCached, listFileNames } = require('./_scan-cache.js');
 const { classify } = require('./_test-blocks.js');
 
 // ---------------------------------------------------------------------------
 // Configuration
 // ---------------------------------------------------------------------------
 
-const _expectedPaths = {
-  api: path.resolve(__dirname, './app-structure/modules.json'),
-  ui: path.resolve(__dirname, './app-structure/components.json'),
-  e2e: path.resolve(__dirname, './app-structure/workflows.json'),
-};
+// Paths resolve from the working directory, which is the project root in every ESLint run (npm scripts, editors), as
+// in the other rules that scan the project. The root of the latest build is kept for the --fix exit handler.
+let _root = process.cwd();
 
-const TEST_DIRS = {
-  api: path.resolve(__dirname, '../playwright/integration/api'),
-  ui: path.resolve(__dirname, '../playwright/integration/ui'),
-  e2e: path.resolve(__dirname, '../playwright/e2e/ui'),
-};
+function expectedPaths(root = _root) {
+  return {
+    api: path.join(root, 'eslint-plugin-custom-rules', 'app-structure', 'modules.json'),
+    ui: path.join(root, 'eslint-plugin-custom-rules', 'app-structure', 'components.json'),
+    e2e: path.join(root, 'eslint-plugin-custom-rules', 'app-structure', 'workflows.json'),
+  };
+}
+
+function testDirs(root = _root) {
+  return {
+    api: path.join(root, 'playwright', 'integration', 'api'),
+    ui: path.join(root, 'playwright', 'integration', 'ui'),
+    e2e: path.join(root, 'playwright', 'e2e', 'ui'),
+  };
+}
 
 const FILE_PATTERNS = {
   api: /\.api\.spec\.js$/,
   ui: /\.ui\.spec\.js$/,
   e2e: /\.ui\.spec\.js$|\.ui\.spec\.draft\.js$/,
 };
+
+// The spec type comes from the test folder that directly holds the file, never from a substring of the absolute path,
+// so a project under a folder such as ~/work/e2e-tests still classifies its integration specs correctly. Matching the
+// trailing folders also works when the editor opens the project through a symlink that the working directory resolves.
+const SPEC_FOLDERS = {
+  e2e: ['playwright', 'e2e', 'ui'],
+  api: ['playwright', 'integration', 'api'],
+  ui: ['playwright', 'integration', 'ui'],
+};
+
+function specTypeOf(filename) {
+  const parentFolders = path.dirname(filename).split(/[\\/]/).slice(-3).join('/');
+  return ['e2e', 'api', 'ui'].find((type) => parentFolders === SPEC_FOLDERS[type].join('/') && FILE_PATTERNS[type].test(filename));
+}
 
 // Detect --fix mode
 const _isFixMode = process.argv.includes('--fix');
@@ -132,8 +154,8 @@ function addPathToStructure(structure, pathStr) {
  */
 function extractTitlesFromFile(content) {
   const titles = [];
-  // test(...), test.skip/only/fixme/fail(...), test.describe(...), test.describe.skip/only/fixme(...)
-  const blockPattern = /\btest(?:\.describe)?(?:\.(?:skip|only|fixme|fail))?\s*\(\s*(['"`])((?:(?!\1)[^\\]|\\.)*)\1/g;
+  // describe/context/it(...) and their .skip/only/fixme/fail(...) forms; Playwright's test(...) and test.describe(...) too
+  const blockPattern = /(?<![.\w])(?:describe|context|it|test(?:\.describe)?)(?:\.(?:skip|only|fixme|fail))?\s*\(\s*(['"`])((?:(?!\1)[^\\]|\\.)*)\1/g;
   let match;
   while ((match = blockPattern.exec(content)) !== null) {
     const title = match[2];
@@ -170,20 +192,11 @@ function processTestFile(filePath) {
  * Build structure object from all test files of a given type.
  */
 function buildStructureFromTests(testType) {
-  const testDir = TEST_DIRS[testType];
+  const testDir = testDirs()[testType];
   const pattern = FILE_PATTERNS[testType];
 
-  if (!fs.existsSync(testDir)) {
-    return {};
-  }
-
   const structure = {};
-  let files;
-  try {
-    files = fs.readdirSync(testDir).filter((f) => pattern.test(f));
-  } catch {
-    return {};
-  }
+  const files = listFileNames(testDir).filter((f) => pattern.test(f));
 
   for (const file of files) {
     const filePath = path.join(testDir, file);
@@ -200,7 +213,7 @@ function buildStructureFromTests(testType) {
  * Load current structure from disk. Cached and re-validated by the file's mtime.
  */
 function loadCurrentStructure(testType) {
-  const filePath = _expectedPaths[testType];
+  const filePath = expectedPaths()[testType];
   return (
     readParsedCached(_structureJsonCache, filePath, (content) => {
       try {
@@ -221,6 +234,7 @@ function loadCurrentStructure(testType) {
  * build-once latch that made a long-lived ESLint daemon serve stale structures.
  */
 function buildAllStructures() {
+  _root = process.cwd();
   for (const testType of ['api', 'ui', 'e2e']) {
     _generatedStructures[testType] = buildStructureFromTests(testType);
     _currentStructures[testType] = loadCurrentStructure(testType);
@@ -237,7 +251,7 @@ function _registerExitHandler() {
   process.on('exit', () => {
     if (!_isFixMode) return;
 
-    const structureDir = path.dirname(_expectedPaths.api);
+    const structureDir = path.dirname(expectedPaths().api);
     if (!fs.existsSync(structureDir)) {
       fs.mkdirSync(structureDir, { recursive: true });
     }
@@ -252,7 +266,7 @@ function _registerExitHandler() {
 
       if (generatedJson !== currentJson) {
         try {
-          fs.writeFileSync(_expectedPaths[testType], generatedJson, 'utf8');
+          fs.writeFileSync(expectedPaths()[testType], generatedJson, 'utf8');
         } catch {
           // Silent
         }
@@ -295,17 +309,8 @@ module.exports = {
   },
   create(context) {
     const filename = context.filename;
-    let testType;
-
-    if (filename.includes('e2e')) {
-      testType = 'e2e';
-    } else if (filename.endsWith('.api.spec.js')) {
-      testType = 'api';
-    } else if (filename.endsWith('.ui.spec.js')) {
-      testType = 'ui';
-    } else {
-      return {};
-    }
+    const testType = specTypeOf(filename);
+    if (!testType) return {};
 
     // Build all structures once per ESLint run
     buildAllStructures();

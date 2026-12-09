@@ -163,7 +163,7 @@ function parseTestFile(filePath) {
     };
   }
 
-  // Same classification as the lint rules: test.describe → suite, test / test.skip / test.fixme → it.
+  // Same classification as the lint rules: describe / context → suite, it / it.skip / it.fixme → it.
   const getCallDescriptor = (node) => {
     const kind = callKind(node);
     if (!kind || kind.kind === 'hook') return null;
@@ -1017,5 +1017,6 @@ function main() {
   }
 }
 
-// Run
-main();
+module.exports = { CONFIG, analyzeTestType };
+
+if (require.main === module) main();

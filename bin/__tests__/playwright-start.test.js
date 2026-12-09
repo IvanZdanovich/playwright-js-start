@@ -11,9 +11,12 @@ const {
   OPTIONAL_MODULES,
   MANIFEST_FILE,
   validateProjectName,
-  copyDirectory,
   copySpecificFiles,
+  belongsToModule,
+  resolveModuleRequirements,
+  mergeGitignore,
   copyOrUpdatePackageJson,
+  RETIRED_SCRIPTS,
   isExcludedFromUpdate,
   isSeedOnlyFile,
   buildTemplateFileList,
@@ -23,6 +26,7 @@ const {
   getTemplateVersion,
   syncTemplateFiles,
   deleteObsoleteFiles,
+  finishFlakyMigration,
   createSensitiveDataFilesFromExample,
   runNpmInstall,
   updateProject,
@@ -94,23 +98,6 @@ test('validateProjectName still rejects an existing file when existing directori
   });
 });
 
-// --- copyDirectory ---------------------------------------------------------
-
-test('copyDirectory recursively copies files and nested folders', async () => {
-  await withTmpCwd((tmp) => {
-    const src = path.join(tmp, 'src');
-    const dest = path.join(tmp, 'dest');
-    fs.mkdirSync(path.join(src, 'nested'), { recursive: true });
-    fs.writeFileSync(path.join(src, 'a.txt'), 'a');
-    fs.writeFileSync(path.join(src, 'nested', 'b.txt'), 'b');
-
-    copyDirectory(src, dest);
-
-    assert.equal(fs.readFileSync(path.join(dest, 'a.txt'), 'utf8'), 'a');
-    assert.equal(fs.readFileSync(path.join(dest, 'nested', 'b.txt'), 'utf8'), 'b');
-  });
-});
-
 // --- copyOrUpdatePackageJson ----------------------------------------------
 
 function writeSourcePackageJson(tempPath) {
@@ -164,6 +151,179 @@ test('copyOrUpdatePackageJson merges into an existing package.json without clobb
     assert.equal(pkg.devDependencies.existing, '^1.0.0');
     assert.equal(pkg.devDependencies.eslint, '^10.0.0');
   });
+});
+
+test('copyOrUpdatePackageJson keeps a script name the project already uses and refreshes dependency versions', async () => {
+  await withTmpCwd(async (tmp) => {
+    const projectPath = path.join(tmp, 'project');
+    const tempPath = path.join(tmp, 'temp-clone');
+    fs.mkdirSync(tempPath, { recursive: true });
+    fs.writeFileSync(path.join(tempPath, 'package.json'), JSON.stringify({ devDependencies: { '@playwright/test': '1.65.1', '@types/node': '^26.0.0' } }));
+    fs.mkdirSync(projectPath, { recursive: true });
+    fs.writeFileSync(path.join(projectPath, 'package.json'), JSON.stringify({ name: 'existing-app', scripts: { test: 'jest' }, devDependencies: { '@playwright/test': '1.50.0' } }));
+
+    await copyOrUpdatePackageJson(projectPath, { core: true }, tempPath);
+
+    const pkg = JSON.parse(fs.readFileSync(path.join(projectPath, 'package.json'), 'utf8'));
+    assert.equal(pkg.scripts.test, 'jest', 'an existing script with the same name is kept');
+    assert.equal(pkg.scripts['test:api'], OPTIONAL_MODULES.core.scripts['test:api']);
+    assert.equal(pkg.devDependencies['@playwright/test'], '1.65.1', 'framework dependency versions are refreshed');
+  });
+});
+
+test('copyOrUpdatePackageJson with overwriteScripts refreshes template scripts (update mode)', async () => {
+  await withTmpCwd(async (tmp) => {
+    const projectPath = path.join(tmp, 'project');
+    const tempPath = path.join(tmp, 'temp-clone');
+    writeSourcePackageJson(tempPath);
+    fs.mkdirSync(projectPath, { recursive: true });
+    fs.writeFileSync(path.join(projectPath, 'package.json'), JSON.stringify({ scripts: { test: 'playwright test --old-flag' } }));
+
+    await copyOrUpdatePackageJson(projectPath, { core: true }, tempPath, { overwriteScripts: true });
+
+    const pkg = JSON.parse(fs.readFileSync(path.join(projectPath, 'package.json'), 'utf8'));
+    assert.equal(pkg.scripts.test, OPTIONAL_MODULES.core.scripts.test);
+  });
+});
+
+test('copyOrUpdatePackageJson removes retired template scripts but keeps ones the user changed', async () => {
+  await withTmpCwd(async (tmp) => {
+    const projectPath = path.join(tmp, 'project');
+    const tempPath = path.join(tmp, 'temp-clone');
+    writeSourcePackageJson(tempPath);
+    fs.mkdirSync(projectPath, { recursive: true });
+    const scripts = { ...RETIRED_SCRIPTS, 'report:review': 'node my-review.js' };
+    fs.writeFileSync(path.join(projectPath, 'package.json'), JSON.stringify({ scripts }));
+
+    await copyOrUpdatePackageJson(projectPath, { testReports: true }, tempPath, { overwriteScripts: true });
+
+    const pkg = JSON.parse(fs.readFileSync(path.join(projectPath, 'package.json'), 'utf8'));
+    assert.equal(pkg.scripts['report:suppress'], undefined, 'a retired script with the template command is removed');
+    assert.equal(pkg.scripts['report:review'], 'node my-review.js', 'a retired name the user changed is kept');
+    assert.equal(pkg.scripts['report:flaky:review'], OPTIONAL_MODULES.testReports.scripts['report:flaky:review']);
+  });
+});
+
+test('copyOrUpdatePackageJson names a new package.json after its folder and marks it private', async () => {
+  await withTmpCwd(async (tmp) => {
+    const projectPath = path.join(tmp, 'fresh-project');
+    const tempPath = path.join(tmp, 'temp-clone');
+    fs.mkdirSync(projectPath, { recursive: true });
+    writeSourcePackageJson(tempPath);
+
+    await copyOrUpdatePackageJson(projectPath, { guidanceCheck: true }, tempPath);
+
+    const pkg = JSON.parse(fs.readFileSync(path.join(projectPath, 'package.json'), 'utf8'));
+    assert.equal(pkg.name, 'fresh-project');
+    assert.equal(pkg.private, true);
+  });
+});
+
+// --- module requirements and coverage ---------------------------------------
+
+test('resolveModuleRequirements adds Core for a module that needs it when the target has no playwright/ folder', async () => {
+  await withTmpCwd(async (tmp) => {
+    const { modules, added } = resolveModuleRequirements({ docker: true }, tmp);
+    assert.equal(modules.core, true);
+    assert.deepEqual(added, [{ key: 'core', neededBy: 'docker' }]);
+  });
+});
+
+test('resolveModuleRequirements adds everything the GitHub workflow runs', async () => {
+  await withTmpCwd(async (tmp) => {
+    const { modules } = resolveModuleRequirements({ githubWorkflow: true }, tmp);
+    assert.deepEqual(
+      Object.keys(modules)
+        .filter((key) => modules[key])
+        .sort(),
+      ['core', 'eslintCustomRules', 'githubWorkflow', 'guidanceCheck', 'testReports'],
+    );
+  });
+});
+
+test('resolveModuleRequirements leaves Core out when the target already has a playwright/ folder', async () => {
+  await withTmpCwd(async (tmp) => {
+    fs.mkdirSync(path.join(tmp, 'playwright'));
+    const { modules, added } = resolveModuleRequirements({ documentation: true }, tmp);
+    assert.equal(modules.core, undefined);
+    assert.deepEqual(added, []);
+  });
+});
+
+test('mergeGitignore copies the template .gitignore when the project has none', async () => {
+  await withTmpCwd(async (tmp) => {
+    const template = path.join(tmp, 'template');
+    const project = path.join(tmp, 'project');
+    fs.mkdirSync(template);
+    fs.mkdirSync(project);
+    fs.writeFileSync(path.join(template, '.gitignore'), '# deps\nnode_modules\n');
+
+    assert.equal(mergeGitignore(project, template), 1);
+    assert.equal(fs.readFileSync(path.join(project, '.gitignore'), 'utf8'), '# deps\nnode_modules\n');
+  });
+});
+
+test('mergeGitignore appends only missing rules in template order and is idempotent', async () => {
+  await withTmpCwd(async (tmp) => {
+    const template = path.join(tmp, 'template');
+    const project = path.join(tmp, 'project');
+    fs.mkdirSync(template);
+    fs.mkdirSync(project);
+    fs.writeFileSync(path.join(template, '.gitignore'), 'node_modules\nplaywright/sensitive-data/**\n!playwright/sensitive-data/env-users.example.json\n');
+    fs.writeFileSync(path.join(project, '.gitignore'), 'dist\nnode_modules');
+
+    assert.equal(mergeGitignore(project, template), 2);
+    assert.equal(mergeGitignore(project, template), 0);
+    assert.equal(fs.readFileSync(path.join(project, '.gitignore'), 'utf8'), 'dist\nnode_modules\n\n# Added by playwright-js-start\nplaywright/sensitive-data/**\n!playwright/sensitive-data/env-users.example.json\n');
+  });
+});
+
+// Files the CLI never installs through a module: its own package files, and the template's README and LICENSE, which
+// describe the template. .gitignore is merged rather than copied.
+const NOT_IN_ANY_MODULE = new Set(['package.json', 'package-lock.json', 'README.md', 'LICENSE', '.gitignore']);
+const CLI_ONLY_SCRIPTS = new Set(['test:cli']);
+
+test('every template file belongs to exactly one module, so selecting them all equals Full Setup', () => {
+  const root = path.resolve(__dirname, '..', '..');
+  const tracked = spawnSync('git', ['ls-files'], { cwd: root, encoding: 'utf8' }).stdout.trim().split('\n');
+  const managed = tracked.filter((file) => !isExcludedFromUpdate(file) && !NOT_IN_ANY_MODULE.has(file));
+  const owners = (file) => Object.keys(OPTIONAL_MODULES).filter((key) => belongsToModule(OPTIONAL_MODULES[key], file));
+
+  assert.deepEqual(
+    managed.filter((file) => owners(file).length === 0),
+    [],
+    'files no module installs',
+  );
+  // Test Reports ships the shared git helper and the ESLint rules' block parser and app structure on purpose, so it
+  // works without the ESLint module; Core and Test Reports both ship the saved-runs helper (Core's reporter writes runs,
+  // Test Reports lists them); anything else listed twice is a mistake.
+  const shared = (file) => file === 'scripts/git-exec-lib.js' || file === 'scripts/local-runs-lib.js' || file === 'eslint-plugin-custom-rules/_test-blocks.js' || file.startsWith('eslint-plugin-custom-rules/app-structure/');
+  assert.deepEqual(
+    managed.filter((file) => owners(file).length > 1 && !shared(file)),
+    [],
+    'files listed by two modules',
+  );
+});
+
+test('every template script and devDependency belongs to a module', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.resolve(__dirname, '..', '..', 'package.json'), 'utf8'));
+  const scripts = new Set(Object.values(OPTIONAL_MODULES).flatMap((module) => Object.keys(module.scripts || {})));
+  const deps = new Set(Object.values(OPTIONAL_MODULES).flatMap((module) => module.devDependencies || []));
+
+  assert.deepEqual(
+    Object.keys(pkg.scripts).filter((name) => !scripts.has(name) && !CLI_ONLY_SCRIPTS.has(name)),
+    [],
+  );
+  assert.deepEqual(
+    Object.keys(pkg.devDependencies).filter((name) => !deps.has(name)),
+    [],
+  );
+});
+
+test('every module requirement names a module', () => {
+  for (const [key, module] of Object.entries(OPTIONAL_MODULES)) {
+    for (const required of module.requires || []) assert.ok(OPTIONAL_MODULES[required], `${key} requires unknown module "${required}"`);
+  }
 });
 
 test('copyOrUpdatePackageJson is a no-op when the source package.json is missing', async () => {
@@ -267,6 +427,7 @@ test('isExcludedFromUpdate protects user-owned files but allows template files',
   // The bin/ folder is CLI tooling — never copy it into a consumer project.
   assert.equal(isExcludedFromUpdate('bin/playwright-start.js'), true);
   assert.equal(isExcludedFromUpdate('.github/workflows/cli-tests.yml'), true);
+  assert.equal(isExcludedFromUpdate('.github/FUNDING.yml'), true);
   assert.equal(isExcludedFromUpdate('.github/workflows/playwright-tests.yml'), false);
   assert.equal(isExcludedFromUpdate('bin/__tests__/playwright-start.test.js'), true);
   // The example file should stay in sync with the template.
@@ -278,9 +439,9 @@ test('MANIFEST_FILE constant equals the expected filename', () => {
   assert.equal(MANIFEST_FILE, '.playwright-start-manifest.json');
 });
 
-test('isSeedOnlyFile identifies the three project-owned data files and nothing else', () => {
+test('isSeedOnlyFile identifies the project-owned data files and nothing else', () => {
   assert.equal(isSeedOnlyFile('bug-log/bug-log.json'), true);
-  assert.equal(isSeedOnlyFile('scripts/flaky-suppressions.json'), true);
+  assert.equal(isSeedOnlyFile('scripts/excluded-runs.json'), true);
   assert.equal(isSeedOnlyFile('scripts/thresholds.json'), true);
   // normalises back-slashes on Windows-style paths
   assert.equal(isSeedOnlyFile('scripts' + path.sep + 'thresholds.json'), true);
@@ -478,6 +639,48 @@ test('deleteObsoleteFiles never removes user-owned sensitive files', async () =>
 
     assert.equal(deleted, 0);
     assert.equal(fs.existsSync(path.join(project, 'playwright', 'sensitive-data', 'dev-users.json')), true);
+  });
+});
+
+test('deleteObsoleteFiles keeps an unmigrated flaky-suppressions.json and removes its old schema', async () => {
+  await withTmpCwd((tmp) => {
+    const project = path.join(tmp, 'project');
+    fs.mkdirSync(path.join(project, 'scripts'), { recursive: true });
+    fs.writeFileSync(path.join(project, 'scripts', 'flaky-suppressions.json'), '{"suppressions":[]}');
+    fs.writeFileSync(path.join(project, 'scripts', 'flaky-suppressions.schema.json'), '{}');
+
+    const deleted = deleteObsoleteFiles(project, ['scripts/flaky-suppressions.json', 'scripts/flaky-suppressions.schema.json'], []);
+
+    assert.equal(deleted, 1);
+    assert.equal(fs.existsSync(path.join(project, 'scripts', 'flaky-suppressions.json')), true);
+    assert.equal(fs.existsSync(path.join(project, 'scripts', 'flaky-suppressions.schema.json')), false);
+  });
+});
+
+test('finishFlakyMigration removes the migration when there is nothing to migrate, and waits for npm install when there is', async () => {
+  await withTmpCwd((tmp) => {
+    const project = path.join(tmp, 'project');
+    const repo = path.resolve(__dirname, '..', '..');
+    const own = ['scripts/migrate-flaky-suppressions.js', 'scripts/__tests__/migrate-flaky-suppressions.test.js'];
+    for (const file of [...own, 'scripts/bug-references-lib.js']) {
+      fs.mkdirSync(path.dirname(path.join(project, file)), { recursive: true });
+      fs.copyFileSync(path.join(repo, file), path.join(project, file));
+    }
+    const writePackage = () => fs.writeFileSync(path.join(project, 'package.json'), JSON.stringify({ scripts: { test: 'x', 'report:flaky:migrate': 'node scripts/migrate-flaky-suppressions.js' } }));
+    writePackage();
+    fs.writeFileSync(path.join(project, 'scripts', 'flaky-suppressions.json'), '{"suppressions":[]}');
+
+    assert.equal(finishFlakyMigration(project), 'needs-install');
+    assert.equal(fs.existsSync(path.join(project, own[0])), true);
+
+    fs.rmSync(path.join(project, 'scripts', 'flaky-suppressions.json'));
+    assert.equal(finishFlakyMigration(project), 'removed');
+    assert.deepEqual(
+      own.filter((file) => fs.existsSync(path.join(project, file))),
+      [],
+    );
+    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(project, 'package.json'), 'utf8')).scripts, { test: 'x' });
+    assert.equal(finishFlakyMigration(project), 'absent');
   });
 });
 

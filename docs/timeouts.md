@@ -15,7 +15,7 @@ them onto Playwright's settings.
 A wait slower than its budget fails the test, so slow responses surface as failures instead of being hidden by a
 permissive timeout. Change a default in `playwright/constants/timeouts.js` only when the whole suite needs it.
 
-The test timeout (60 s in `playwright.config.js`) also bounds every `test.beforeAll`, which in a serial spec holds
+The test timeout (60 s in `playwright.config.js`) also bounds every `before`, which in a serial spec holds
 the setup and the action of a whole When.
 
 ## Overriding one call

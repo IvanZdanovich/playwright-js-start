@@ -1,5 +1,5 @@
 # The image tag must equal the @playwright/test version in package.json, or the bundled browsers do not match.
-FROM mcr.microsoft.com/playwright:v1.65.1-noble
+FROM mcr.microsoft.com/playwright:v1.65.2-noble
 
 WORKDIR /e2e
 
@@ -24,4 +24,5 @@ RUN npm ci
 COPY . .
 
 # Mount playwright/sensitive-data and reports/ at run time; the image carries no credentials.
-CMD ["npm", "run", "test:parallel"]
+# playwright.config.js reads PARALLEL_STREAMS as the worker count.
+CMD ["npm", "test"]

@@ -58,6 +58,10 @@ on:
         description: 'Generate the HTML sign-off report after tests'
         default: false
         type: boolean
+      generate_dashboard:
+        description: 'Build the read-only test dashboard after tests'
+        default: true
+        type: boolean
       run_tests:
         description: 'Run Playwright tests'
         default: true
@@ -74,32 +78,43 @@ env:
   BROWSER: ${{ inputs.browser || 'chromium' }}
 
 jobs:
-  checks:
+  # Fast checks with no browser or live app: formatting, lint, the lint-rule and reporter tests, and guidance paths.
+  # A separate job, so a style or rule failure reports in seconds and is not mistaken for a product failure.
+  static-checks:
+    name: Static checks (format, lint, rule and reporter tests, docs)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v6
         with:
-          node-version: '24'
+          node-version: '26'
           cache: 'npm'
       - run: npm ci
       - run: npx prettier --check .
       - run: npx eslint . --max-warnings 0
       - run: npm run test:rules
+      - run: npm run test:scripts
       - run: npm run validate
+      - name: Check bug references
+        run: npm run check:references
 
-  tests:
+  # The Playwright suite against the live demo apps: integration API, integration UI, and E2E UI projects.
+  playwright-tests:
+    name: Playwright tests (integration API, integration UI, E2E UI)
     if: ${{ github.event_name != 'workflow_dispatch' || inputs.run_tests != false }}
     runs-on: ubuntu-latest
     # One container runs the whole suite with Playwright workers: spec files run in parallel, tests inside a file in
     # order. The image tag must equal the @playwright/test version, as in the Dockerfile.
-    container: mcr.microsoft.com/playwright:v1.65.1-noble
+    container: mcr.microsoft.com/playwright:v1.65.2-noble
     env:
       CI: 'true'
       # ubuntu-latest has 4 vCPUs; one worker per CPU keeps browsers from starving each other.
       PARALLEL_STREAMS: ${{ inputs.parallel_streams || '4' }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Full history: the dashboard dates each bug reference by the commit that added it.
+          fetch-depth: 0
       - run: npm ci
       - name: Create sensitive data from secrets
         env:
@@ -136,6 +151,22 @@ jobs:
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           node scripts/collect-test-results.js --reports reports/results.json
+      # Runs after "Register flaky tests", so the CI history it fetches includes this run. Pushes and scheduled runs
+      # have no inputs, so `!= false` builds the dashboard by default.
+      - name: Build test dashboard
+        if: ${{ !cancelled() && inputs.generate_dashboard != false }}
+        env:
+          # Optional repository variable, e.g. https://your-tracker/browse/{id}: links ticket and bug ids.
+          DASHBOARD_TICKET_URL: ${{ vars.DASHBOARD_TICKET_URL }}
+          # Optional repository variable: the environment the dashboard leads with (defaultEnv in config.json otherwise).
+          DASHBOARD_DEFAULT_ENV: ${{ vars.DASHBOARD_DEFAULT_ENV }}
+        run: npm run dashboard:build -- --output reports/dashboard.html
+      # The run's result, new failures, retries, a probable outage and slower specs, on the run's summary page.
+      - name: Write test summary
+        if: ${{ !cancelled() && inputs.generate_dashboard != false }}
+        env:
+          DASHBOARD_DEFAULT_ENV: ${{ vars.DASHBOARD_DEFAULT_ENV }}
+        run: npm run dashboard:summary -- --no-fetch
       - name: Build sign-off report
         if: ${{ !cancelled() && inputs.generate_signoff_report == true }}
         run: npm run report:signoff -- --reports reports/results.json --output-dir reports
@@ -148,12 +179,20 @@ jobs:
             reports/
             test-results/
           retention-days: 30
+      - name: Upload test dashboard
+        if: ${{ !cancelled() && inputs.generate_dashboard != false }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-dashboard-${{ github.run_number }}-${{ github.run_attempt }}
+          path: reports/dashboard.html
+          if-no-files-found: warn
+          retention-days: 30
       - name: Upload sign-off report
         if: ${{ !cancelled() && inputs.generate_signoff_report == true }}
         uses: actions/upload-artifact@v7
         with:
           name: signoff-report-${{ github.run_number }}-${{ github.run_attempt }}
-          path: reports/signoff-report.html
+          path: reports/*_signoff-report_*.html
           if-no-files-found: warn
           retention-days: 30
 
@@ -165,7 +204,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v6
         with:
-          node-version: '24'
+          node-version: '26'
           cache: 'npm'
       - run: npm ci
       - run: npm run report:coverage
@@ -176,14 +215,14 @@ jobs:
           retention-days: 30
 
   generate-flaky-report:
-    needs: tests
+    needs: playwright-tests
     if: ${{ !cancelled() && inputs.generate_flaky_report == true }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v6
         with:
-          node-version: '24'
+          node-version: '26'
           cache: 'npm'
       - run: npm ci
       - name: Generate flaky tests report

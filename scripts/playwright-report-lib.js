@@ -45,6 +45,7 @@ function toTest(spec, suitePath, test) {
     fullTitle: [...suitePath, spec.title].join(' '),
     state,
     flaky: test.status === 'flaky',
+    attempts: (test.results ?? []).filter((result) => result.status !== 'skipped').length,
     duration: (test.results ?? []).reduce((sum, result) => sum + (result.duration || 0), 0),
     executed: (test.results ?? []).length > 0 && last.status !== 'skipped',
     err: state === 'failed' ? (plain(firstError?.message) ?? null) : null,

@@ -8,11 +8,9 @@
  * template (PLAYWRIGHT_START_TEMPLATE_URL) so no network calls are made and
  * `npm install` finishes in milliseconds (zero devDependencies).
  *
- * Stdin is written one line at a time with a small inter-line delay so that
- * Node.js readline can register the next `question()` callback before the next
- * answer arrives.  Sending all lines in a single chunk causes readline to fire
- * every 'line' event before subsequent callbacks are set up, which silently
- * drops answers.
+ * Stdin is written one line at a time with a small inter-line delay, the way a
+ * person answers prompts. One test sends every answer in a single chunk, the way
+ * `printf '2\ny\n' | npx ...` does, to prove the CLI queues early answers.
  */
 
 const test = require('node:test');
@@ -82,23 +80,19 @@ function makeMinimalTemplate(parentDir) {
 }
 
 /**
- * Spawns the CLI binary and feeds stdin answers one line at a time.
- *
- * Writing the entire input as a single chunk causes Node.js readline to fire
- * all 'line' events before later question() callbacks are registered, silently
- * dropping those answers.  A short inter-line delay (LINE_DELAY_MS) lets the
- * process reach its next question() call before the next answer arrives.
+ * Spawns the CLI binary and feeds stdin answers one line at a time, or all at once with `singleChunk`.
  *
  * @param {object}   opts
  * @param {string[]} [opts.args]        extra CLI arguments (e.g. project name)
  * @param {string[]} opts.stdinLines    answers to pipe in order, one per prompt
  * @param {string}   opts.templateUrl   local path used as PLAYWRIGHT_START_TEMPLATE_URL
  * @param {string}   opts.cwd           working directory for the child process
+ * @param {boolean}  [opts.singleChunk] write every answer in one chunk, then close stdin
  * @returns {Promise<{status:number, stdout:string, stderr:string}>}
  */
 const LINE_DELAY_MS = 100;
 
-function runCli({ args = [], stdinLines, templateUrl, cwd }) {
+function runCli({ args = [], stdinLines, templateUrl, cwd, singleChunk = false }) {
   return new Promise((resolve, reject) => {
     const child = spawn('node', [BIN, ...args], {
       cwd,
@@ -113,6 +107,10 @@ function runCli({ args = [], stdinLines, templateUrl, cwd }) {
 
     let idx = 0;
     function writeNext() {
+      if (singleChunk) {
+        child.stdin.end(stdinLines.map((line) => `${line}\n`).join(''));
+        return;
+      }
       if (idx < stdinLines.length) {
         child.stdin.write(stdinLines[idx++] + '\n');
         setTimeout(writeNext, LINE_DELAY_MS);
@@ -306,6 +304,59 @@ test('CLI specific setup: exits cleanly with no files copied when every module i
     const manifest = readManifest(tmp);
     assert.ok(manifest, 'manifest must still be written');
     assert.deepEqual(manifest.files, [], 'no files should be listed in the manifest');
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('CLI specific setup: answers piped in one chunk reach every prompt in order', async () => {
+  const tmp = makeTmpDir();
+  try {
+    const templateUrl = makeMinimalTemplate(tmp);
+
+    const result = await runCli({ args: ['.'], stdinLines: ['2', ...ONLY_GUIDANCE_CHECK], templateUrl, cwd: tmp, singleChunk: true });
+
+    assert.equal(result.status, 0, `CLI exited ${result.status}.\nstdout: ${result.stdout}\nstderr: ${result.stderr}`);
+    assert.deepEqual(readManifest(tmp).files, ['scripts/validate-guidance.js']);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('CLI fails with a non-zero exit when input ends before every question is answered', async () => {
+  const tmp = makeTmpDir();
+  try {
+    const templateUrl = makeMinimalTemplate(tmp);
+
+    const result = await runCli({ args: ['short-input'], stdinLines: ['2', 'y'], templateUrl, cwd: tmp, singleChunk: true });
+
+    assert.equal(result.status, 1, `CLI exited ${result.status}.\nstdout: ${result.stdout}\nstderr: ${result.stderr}`);
+    assert.match(result.stderr, /Input ended before every question was answered/);
+    assert.ok(!fs.existsSync(path.join(tmp, 'short-input')), 'no project may be created from partial answers');
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('CLI specific setup: Docker alone brings Core Framework, credentials, and the template ignore rules', async () => {
+  const tmp = makeTmpDir();
+  try {
+    const templateUrl = makeMinimalTemplate(tmp);
+    fs.writeFileSync(path.join(templateUrl, 'Dockerfile'), 'FROM scratch\n');
+    fs.writeFileSync(path.join(templateUrl, '.gitignore'), 'playwright/sensitive-data/**\n');
+    git(templateUrl, ['add', '-A']);
+    git(templateUrl, ['commit', '-m', 'docker and ignore rules']);
+    const onlyDocker = Object.keys(OPTIONAL_MODULES).map((k) => (k === 'docker' ? 'y' : 'n'));
+
+    const result = await runCli({ args: ['docker-only'], stdinLines: ['2', ...onlyDocker], templateUrl, cwd: tmp });
+
+    assert.equal(result.status, 0, `CLI exited ${result.status}.\nstdout: ${result.stdout}\nstderr: ${result.stderr}`);
+    assert.match(result.stdout, /Core Framework added: Docker Support needs it/);
+    const project = path.join(tmp, 'docker-only');
+    assert.ok(fs.existsSync(path.join(project, 'Dockerfile')));
+    assert.ok(fs.existsSync(path.join(project, 'playwright.config.js')), 'Core Framework must be copied');
+    assert.ok(fs.existsSync(path.join(project, 'playwright', 'sensitive-data', 'dev-users.json')), 'credentials must be seeded');
+    assert.equal(fs.readFileSync(path.join(project, '.gitignore'), 'utf8'), 'playwright/sensitive-data/**\n');
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

@@ -10,7 +10,7 @@ module.exports = {
   meta: {
     type: 'problem',
     docs: {
-      description: 'verify Given/When/Then titles: top test.describe = Given, nested test.describe = When, test = Then',
+      description: 'verify Given/When/Then titles: describe = Given, context = When, it = Then',
       category: 'Best Practices',
       recommended: true,
     },
