@@ -9,7 +9,7 @@
 
 A Playwright starter built on the Constraints → Examples → Specs approach: every requirement is an executable
 Given/When/Then spec whose asserted values trace back to one named constraint. It is a port of
-[cypress-start](https://github.com/IvanZdanovich/cypress-start); see [Migration from cypress-start](docs/migration-from-cypress.md).
+[cypress-start](https://github.com/IvanZdanovich/cypress-start).
 
 ## Quick Start
 
@@ -195,7 +195,6 @@ npm run colours -- help    # colour theme CLI
 - [Constraints → Examples → Specs](docs/constraints-examples-specs-approach.md)
 - [CES vs. traditional RM tools](docs/comparison-spec-vs-rm-tool.md)
 - [FAQ](docs/faq.md)
-- [Migration from cypress-start](docs/migration-from-cypress.md)
 - [Parallel execution](docs/parallel-execution.md)
 - [Timeouts](docs/timeouts.md)
 - [Localization](docs/localization-testing.md)
