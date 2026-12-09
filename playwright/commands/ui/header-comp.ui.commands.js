@@ -7,7 +7,7 @@ import { TIMEOUTS } from '../../constants/timeouts';
  * A link clicked while the menu is still moving can miss, and an early click on the menu button can leave it closed,
  * so the button is clicked again until the menu reports itself open.
  */
-async function openSidebar(page) {
+export async function headerComp__openSidebar(page) {
   const sidebar = page.locator(headerComp.sidebar.container);
   await expect(async () => {
     if ((await sidebar.getAttribute('aria-hidden')) !== 'false') await page.locator(headerComp.sidebar.open).click();
@@ -16,7 +16,7 @@ async function openSidebar(page) {
 }
 
 export async function headerComp__resetAppState(page) {
-  await openSidebar(page);
+  await headerComp__openSidebar(page);
   await page.locator(headerComp.sidebar.resetAppState).click();
   await page.locator(headerComp.sidebar.close).click();
   await expect(page.locator(headerComp.sidebar.container)).toHaveAttribute('aria-hidden', 'true');
@@ -24,7 +24,7 @@ export async function headerComp__resetAppState(page) {
 }
 
 export async function headerComp__logOut(page) {
-  await openSidebar(page);
+  await headerComp__openSidebar(page);
   await page.locator(headerComp.sidebar.logout).click();
 }
 

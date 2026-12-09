@@ -1,6 +1,6 @@
 import { describe, context, it, before, after, expect, req, l10n, pages, external, userRoles, getUserDataByRole } from '../../support';
 import { loginPage, inventoryPage, cartPage, headerComp } from '../../selectors/selectors';
-import { headerComp__logOut, headerComp__verifyCartBadge } from '../../commands/ui/header-comp.ui.commands';
+import { headerComp__logOut, headerComp__openSidebar, headerComp__verifyCartBadge } from '../../commands/ui/header-comp.ui.commands';
 import { inventoryPage__addProductToCart } from '../../commands/ui/inventory-page.ui.commands';
 import { loginPage__logIn } from '../../commands/ui/login-page.ui.commands';
 import { inventoryPageHeader__examples as examples } from '../../integration-examples/ui/inventory-page.header.ui.examples';
@@ -94,7 +94,7 @@ describe('InventoryPage: Given STANDARD user on Inventory page, Header component
 
   context('InventoryPage.Header.STANDARD: When user clicks Reset App State', () => {
     before(async () => {
-      await page.locator(headerComp.sidebar.open).click();
+      await headerComp__openSidebar(page);
       await page.locator(headerComp.sidebar.resetAppState).click();
       await page.locator(headerComp.sidebar.close).click();
     });
@@ -132,7 +132,7 @@ describe('InventoryPage: Given STANDARD user on Inventory page, Header component
 
   context('InventoryPage.Header.STANDARD: When user clicks on Inventory option', () => {
     before(async () => {
-      await page.locator(headerComp.sidebar.open).click();
+      await headerComp__openSidebar(page);
       await page.locator(headerComp.sidebar.openInventory).click();
     });
     it('InventoryPage.Header.STANDARD: Then user is redirected to the Inventory page URL', async () => {
