@@ -82,7 +82,7 @@ const OPTIONAL_MODULES = {
     name: 'ESLint Custom Rules',
     description: 'Custom ESLint rules for test title standardization, validation, and JSON structure definitions',
     // setup-git-hooks.js and pre-commit-lint.js both require git-exec-lib.js; the hook runs pre-commit-lint.js.
-    files: ['eslint-plugin-custom-rules/', 'eslint.config.mjs', 'scripts/setup-git-hooks.js', 'scripts/pre-commit-lint.js', 'scripts/git-exec-lib.js', 'scripts/thresholds.json', '.prettierrc.js', '.prettierignore'],
+    files: ['eslint-plugin-custom-rules/', 'eslint.config.mjs', 'scripts/setup-git-hooks.js', 'scripts/pre-commit-lint.js', 'scripts/git-exec-lib.js', 'scripts/thresholds.json', 'sonar-project.properties', '.prettierrc.js', '.prettierignore'],
     scripts: {
       lint: 'eslint . --format stylish --fix',
       'test:rules': "node --test 'eslint-plugin-custom-rules/__tests__/*.test.js'",
@@ -92,7 +92,7 @@ const OPTIONAL_MODULES = {
       format: 'prettier --write .',
       'format:check': 'prettier --check .',
     },
-    devDependencies: ['@eslint/js', 'eslint', 'eslint-config-prettier', 'eslint-plugin-playwright', 'eslint-plugin-prettier', 'globals', 'prettier'],
+    devDependencies: ['@eslint/js', 'eslint', 'eslint-config-prettier', 'eslint-plugin-playwright', 'eslint-plugin-prettier', 'eslint-plugin-sonarjs', 'globals', 'prettier'],
   },
   documentation: {
     name: 'Documentation',
@@ -137,6 +137,7 @@ const OPTIONAL_MODULES = {
       'scripts/dashboard/',
       'scripts/__tests__/dashboard.test.js',
       'scripts/__tests__/suppressions.test.js',
+      'scripts/__tests__/flaky-report.test.js',
       'scripts/__tests__/local-runs.test.js',
       'scripts/excluded-runs.json',
       'scripts/excluded-runs.schema.json',
@@ -493,6 +494,29 @@ const RETIRED_SCRIPTS = {
   'report:flaky:unsuppress-run': 'node scripts/manage-flaky-suppressions.js --remove-runs',
 };
 
+// The scripts of the selected modules, and their devDependencies at the template's versions.
+function collectModuleEntries(selectedModules, sourcePackageJson) {
+  const selected = Object.entries(OPTIONAL_MODULES).filter(([key]) => selectedModules[key]);
+  const scriptsToAdd = Object.assign({}, ...selected.map(([, module]) => module.scripts));
+  const deps = selected.flatMap(([, module]) => module.devDependencies || []).filter((dep) => sourcePackageJson.devDependencies?.[dep]);
+  const depsToAdd = Object.fromEntries(deps.map((dep) => [dep, sourcePackageJson.devDependencies[dep]]));
+  return { scriptsToAdd, depsToAdd };
+}
+
+// Merges scripts and devDependencies into an existing package.json and drops retired scripts still at their old
+// command. Returns the script names that keep the project's own command, which are left out of the merge.
+function mergeIntoPackageJson(packageJson, scriptsToAdd, depsToAdd, overwriteScripts) {
+  const existingScripts = packageJson.scripts || {};
+  const keptScripts = overwriteScripts ? [] : Object.keys(scriptsToAdd).filter((name) => name in existingScripts && existingScripts[name] !== scriptsToAdd[name]);
+  const merged = Object.fromEntries(Object.entries(scriptsToAdd).filter(([name]) => !keptScripts.includes(name)));
+  packageJson.scripts = { ...existingScripts, ...merged };
+  for (const [name, command] of Object.entries(RETIRED_SCRIPTS)) {
+    if (packageJson.scripts[name] === command) delete packageJson.scripts[name];
+  }
+  packageJson.devDependencies = { ...packageJson.devDependencies, ...depsToAdd };
+  return keptScripts;
+}
+
 async function copyOrUpdatePackageJson(projectPath, selectedModules, tempPath, options = {}) {
   const { overwriteScripts = false } = options;
   logStep('2/2', 'Configuring package.json...');
@@ -508,35 +532,13 @@ async function copyOrUpdatePackageJson(projectPath, selectedModules, tempPath, o
 
   const sourcePackageJson = JSON.parse(fs.readFileSync(tempPackageJsonPath, 'utf8'));
 
-  // Collect scripts and dependencies from selected modules
-  const scriptsToAdd = {};
-  const depsToAdd = {};
-
-  for (const [key, module] of Object.entries(OPTIONAL_MODULES)) {
-    if (selectedModules[key]) {
-      Object.assign(scriptsToAdd, module.scripts);
-      for (const dep of module.devDependencies || []) {
-        if (sourcePackageJson.devDependencies?.[dep]) {
-          depsToAdd[dep] = sourcePackageJson.devDependencies[dep];
-        }
-      }
-    }
-  }
-
+  const { scriptsToAdd, depsToAdd } = collectModuleEntries(selectedModules, sourcePackageJson);
   let packageJson;
 
   if (fs.existsSync(packageJsonPath)) {
     log('  Merging scripts and dependencies into existing package.json...', 'cyan');
     packageJson = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8'));
-
-    const existingScripts = packageJson.scripts || {};
-    const keptScripts = overwriteScripts ? [] : Object.keys(scriptsToAdd).filter((name) => name in existingScripts && existingScripts[name] !== scriptsToAdd[name]);
-    for (const name of keptScripts) delete scriptsToAdd[name];
-    packageJson.scripts = { ...existingScripts, ...scriptsToAdd };
-    for (const [name, command] of Object.entries(RETIRED_SCRIPTS)) {
-      if (packageJson.scripts[name] === command) delete packageJson.scripts[name];
-    }
-    packageJson.devDependencies = { ...packageJson.devDependencies, ...depsToAdd };
+    const keptScripts = mergeIntoPackageJson(packageJson, scriptsToAdd, depsToAdd, overwriteScripts);
 
     log('  ✓ Scripts and dependencies merged', 'green');
     if (keptScripts.length > 0) {
@@ -640,6 +642,33 @@ function reportFlakyMigration(outcome) {
   if (outcome === 'kept') log('  Some suppressions stay in scripts/flaky-suppressions.json (see above): fix them, then run "npm run report:flaky:migrate".', 'yellow');
 }
 
+// Copies each selected module's files from the template, keeping a seed-only file the project already has. Returns
+// every file of the selected modules, to record in the manifest.
+function copyModuleFiles(projectPath, tempPath, selectedModules) {
+  const templateFiles = buildTemplateFileList(tempPath);
+  const installedFiles = [];
+  for (const [key, module] of Object.entries(OPTIONAL_MODULES).filter(([moduleKey]) => selectedModules[moduleKey])) {
+    for (const rel of templateFiles.filter((file) => belongsToModule(module, file))) {
+      const destPath = path.join(projectPath, rel);
+      if (!(isSeedOnlyFile(rel) && fs.existsSync(destPath))) {
+        fs.mkdirSync(path.dirname(destPath), { recursive: true });
+        fs.copyFileSync(path.join(tempPath, rel), destPath);
+      }
+      installedFiles.push(rel);
+    }
+    log(`  ✓ ${OPTIONAL_MODULES[key].name} copied`, 'green');
+  }
+  return installedFiles;
+}
+
+// The Core module's project files: credential files from the example, and the template's .gitignore rules.
+function setUpCoreFiles(projectPath, tempPath) {
+  const createdCredentialFiles = createSensitiveDataFilesFromExample(projectPath);
+  if (createdCredentialFiles.length > 0) log(`  ✓ Credential file(s) created from example: ${createdCredentialFiles.join(', ')}`, 'green');
+  const addedIgnoreRules = mergeGitignore(projectPath, tempPath);
+  if (addedIgnoreRules > 0) log(`  ✓ ${addedIgnoreRules} rule(s) added to .gitignore`, 'green');
+}
+
 async function copySpecificFiles(projectName, requestedModules) {
   logStep('1/2', 'Copying selected files...');
 
@@ -660,28 +689,8 @@ async function copySpecificFiles(projectName, requestedModules) {
 
     // Copy the selected modules' files from the template's managed file list, so exclusions (bin/, credentials) and
     // seed-only project data hold inside directories too. Every file is recorded so an update can manage it later.
-    const templateFiles = buildTemplateFileList(tempPath);
-    const installedFiles = [];
-
-    for (const [key, module] of Object.entries(OPTIONAL_MODULES)) {
-      if (!selectedModules[key]) continue;
-      for (const rel of templateFiles.filter((file) => belongsToModule(module, file))) {
-        const destPath = path.join(projectPath, rel);
-        if (!(isSeedOnlyFile(rel) && fs.existsSync(destPath))) {
-          fs.mkdirSync(path.dirname(destPath), { recursive: true });
-          fs.copyFileSync(path.join(tempPath, rel), destPath);
-        }
-        installedFiles.push(rel);
-      }
-      log(`  ✓ ${module.name} copied`, 'green');
-    }
-
-    if (selectedModules.core) {
-      const createdCredentialFiles = createSensitiveDataFilesFromExample(projectPath);
-      if (createdCredentialFiles.length > 0) log(`  ✓ Credential file(s) created from example: ${createdCredentialFiles.join(', ')}`, 'green');
-      const addedIgnoreRules = mergeGitignore(projectPath, tempPath);
-      if (addedIgnoreRules > 0) log(`  ✓ ${addedIgnoreRules} rule(s) added to .gitignore`, 'green');
-    }
+    const installedFiles = copyModuleFiles(projectPath, tempPath, selectedModules);
+    if (selectedModules.core) setUpCoreFiles(projectPath, tempPath);
 
     // Copy or update package.json with selected module scripts/dependencies
     await copyOrUpdatePackageJson(projectPath, selectedModules, tempPath);
@@ -783,6 +792,21 @@ function createSensitiveDataFilesFromExample(projectPath, options = {}) {
   return createdFiles;
 }
 
+// Asks before updating a directory that is not a git repository, or one with uncommitted changes; throws on "no".
+async function confirmUpdateTarget(projectPath, gitAvailable) {
+  if (gitAvailable) {
+    const status = spawnSync('git', ['status', '--porcelain'], { cwd: projectPath, stdio: 'pipe' });
+    if (!status.stdout || status.stdout.toString().trim().length === 0) return;
+    log('You have uncommitted changes. Committing or stashing them first makes it easier to isolate the update diff.', 'yellow');
+  } else {
+    log("Target is not a git repository. Changes will still be applied, but you won't be able to review or roll them back via git staging.", 'yellow');
+  }
+  const proceed = await question(`${COLORS.magenta}Continue anyway? (y/n):${COLORS.reset} `);
+  if (proceed.trim().toLowerCase() !== 'y') {
+    throw new Error(gitAvailable ? 'Update cancelled - working tree is not clean' : 'Update cancelled - target is not a git repository');
+  }
+}
+
 async function updateProject(target) {
   const projectPath = path.resolve(target || '.');
 
@@ -794,22 +818,7 @@ async function updateProject(target) {
   }
 
   const gitAvailable = isGitRepository(projectPath);
-  if (!gitAvailable) {
-    log("Target is not a git repository. Changes will still be applied, but you won't be able to review or roll them back via git staging.", 'yellow');
-    const proceed = await question(`${COLORS.magenta}Continue anyway? (y/n):${COLORS.reset} `);
-    if (proceed.trim().toLowerCase() !== 'y') {
-      throw new Error('Update cancelled - target is not a git repository');
-    }
-  } else {
-    const status = spawnSync('git', ['status', '--porcelain'], { cwd: projectPath, stdio: 'pipe' });
-    if (status.stdout && status.stdout.toString().trim().length > 0) {
-      log('You have uncommitted changes. Committing or stashing them first makes it easier to isolate the update diff.', 'yellow');
-      const proceed = await question(`${COLORS.magenta}Continue anyway? (y/n):${COLORS.reset} `);
-      if (proceed.trim().toLowerCase() !== 'y') {
-        throw new Error('Update cancelled - working tree is not clean');
-      }
-    }
-  }
+  await confirmUpdateTarget(projectPath, gitAvailable);
 
   const tempPath = fs.mkdtempSync(path.join(os.tmpdir(), 'playwright-start-update-'));
 
@@ -824,10 +833,7 @@ async function updateProject(target) {
     log(`  ✓ ${added} added, ${updated} updated`, 'green');
 
     // Refresh scripts and dependency versions without clobbering user's custom keys.
-    const allModules = {};
-    for (const key of Object.keys(OPTIONAL_MODULES)) {
-      allModules[key] = true;
-    }
+    const allModules = Object.fromEntries(Object.keys(OPTIONAL_MODULES).map((key) => [key, true]));
     await copyOrUpdatePackageJson(projectPath, allModules, tempPath, { overwriteScripts: true });
 
     const createdCredentialFiles = createSensitiveDataFilesFromExample(projectPath);
@@ -988,42 +994,27 @@ function centerText(text, width) {
   return text.padStart(Math.floor((width + text.length) / 2)).padEnd(width);
 }
 
+// `  ✓ Included modules:` and its bullet list, or nothing for an empty list.
+function moduleListText(heading, names) {
+  if (names.length === 0) return '';
+  const bullets = names.map((name) => '    • ' + name + '\n').join('');
+  return `  ${heading}${COLORS.reset}\n${bullets}\n`;
+}
+
+// The configuration line of the success message, with the included and excluded modules of a specific setup.
+function modulesInfoText(setupMode, selectedModules) {
+  if (setupMode === 'full') return `${COLORS.bright}Installed Configuration:${COLORS.reset} Full Setup - All modules included\n\n`;
+  if (setupMode !== 'specific') return '';
+  const modules = Object.entries(OPTIONAL_MODULES);
+  const included = modules.filter(([key]) => selectedModules[key]).map(([, module]) => module.name);
+  const excluded = modules.filter(([key]) => !selectedModules[key]).map(([, module]) => module.name);
+  return `${COLORS.bright}Configuration:${COLORS.reset} Specific Files Only\n\n` + moduleListText(`${COLORS.green}✓ Included modules:`, included) + moduleListText(`${COLORS.yellow}✗ Excluded modules:`, excluded);
+}
+
 function printSuccessMessage(projectName, setupMode, selectedModules) {
   const projectPath = path.resolve(projectName);
 
-  let modulesInfo = '';
-  if (setupMode === 'full') {
-    modulesInfo = `${COLORS.bright}Installed Configuration:${COLORS.reset} Full Setup - All modules included\n\n`;
-  } else if (setupMode === 'specific') {
-    const includedModules = [];
-    const excludedModules = [];
-
-    for (const [key, module] of Object.entries(OPTIONAL_MODULES)) {
-      if (selectedModules[key]) {
-        includedModules.push(module.name);
-      } else {
-        excludedModules.push(module.name);
-      }
-    }
-
-    modulesInfo = `${COLORS.bright}Configuration:${COLORS.reset} Specific Files Only\n\n`;
-
-    if (includedModules.length > 0) {
-      modulesInfo += `  ${COLORS.green}✓ Included modules:${COLORS.reset}\n`;
-      includedModules.forEach((name) => {
-        modulesInfo += `    • ${name}\n`;
-      });
-      modulesInfo += '\n';
-    }
-
-    if (excludedModules.length > 0) {
-      modulesInfo += `  ${COLORS.yellow}✗ Excluded modules:${COLORS.reset}\n`;
-      excludedModules.forEach((name) => {
-        modulesInfo += `    • ${name}\n`;
-      });
-      modulesInfo += '\n';
-    }
-  }
+  const modulesInfo = modulesInfoText(setupMode, selectedModules);
 
   const docsSection = selectedModules?.documentation
     ? `${COLORS.bright}Documentation:${COLORS.reset}
@@ -1158,6 +1149,56 @@ ${COLORS.green}Happy Testing!${COLORS.reset}
   `);
 }
 
+// For specific-files setup an existing directory (e.g. ".") is intentional.
+// For full setup, if the target already exists, offer to install into it
+// in place so the user can keep their existing git history. Otherwise keep
+// prompting until a valid fresh name is supplied.
+async function confirmProjectName(name, setupMode) {
+  let projectName = name;
+  while (true) {
+    const targetPath = path.resolve(projectName);
+    const exists = fs.existsSync(targetPath) && fs.statSync(targetPath).isDirectory();
+
+    if (setupMode === 'full' && exists) {
+      log(`\nDirectory "${projectName}" already exists.`, 'yellow');
+      const answer = await question(`${COLORS.magenta}Install the full framework here and keep your existing git history? (y/n):${COLORS.reset} `);
+      if (answer.trim().toLowerCase() === 'y') return { projectName, installInPlace: true };
+      // Ask for a different name
+      projectName = await question(`${COLORS.blue}Enter a new project name:${COLORS.reset} `);
+      continue;
+    }
+
+    if (await validateProjectName(projectName, { allowExistingDirectory: setupMode === 'specific' })) return { projectName, installInPlace: false };
+    projectName = await question(`${COLORS.blue}Enter a valid project name:${COLORS.reset} `);
+  }
+}
+
+// The full setup: into the existing directory, keeping its .git, or as a fresh clone.
+async function runFullSetup(projectName, installInPlace) {
+  if (installInPlace) {
+    // Install into the existing directory, preserving .git
+    await installFullIntoExistingDirectory(path.resolve(projectName));
+    log('\nFramework installed into existing directory', 'green');
+  } else {
+    // Execute full setup steps (5 steps) for a fresh directory
+    await cloneTemplate(projectName);
+    pruneCliTooling(path.resolve(projectName), projectName);
+    finishFlakyMigration(path.resolve(projectName));
+    await cleanupGitHistory(projectName);
+    await setupSensitiveData(projectName, 'full', { overwriteExisting: true });
+
+    // Record installed files so future updates can manage them.
+    const fullProjectPath = path.resolve(projectName);
+    writeManifest(fullProjectPath, buildTemplateFileList(fullProjectPath), getTemplateVersion(fullProjectPath));
+
+    await installDependencies(projectName);
+
+    // Final step
+    logStep('5/5', 'Finalizing setup...');
+    log('Setup complete', 'green');
+  }
+}
+
 async function main() {
   try {
     printBanner();
@@ -1191,62 +1232,14 @@ async function main() {
       projectName = await question(`${COLORS.blue}Enter project name:${COLORS.reset} `);
     }
 
-    // For specific-files setup an existing directory (e.g. ".") is intentional.
-    // For full setup, if the target already exists, offer to install into it
-    // in place so the user can keep their existing git history. Otherwise keep
-    // prompting until a valid fresh name is supplied.
-    let installInPlace = false;
-
-    while (true) {
-      const targetPath = path.resolve(projectName);
-      const exists = fs.existsSync(targetPath) && fs.statSync(targetPath).isDirectory();
-
-      if (setupMode === 'full' && exists) {
-        log(`\nDirectory "${projectName}" already exists.`, 'yellow');
-        const answer = await question(`${COLORS.magenta}Install the full framework here and keep your existing git history? (y/n):${COLORS.reset} `);
-        if (answer.trim().toLowerCase() === 'y') {
-          installInPlace = true;
-          break;
-        }
-        // Ask for a different name
-        projectName = await question(`${COLORS.blue}Enter a new project name:${COLORS.reset} `);
-        continue;
-      }
-
-      const isValid = await validateProjectName(projectName, { allowExistingDirectory: setupMode === 'specific' });
-      if (isValid) break;
-      projectName = await question(`${COLORS.blue}Enter a valid project name:${COLORS.reset} `);
-    }
+    let installInPlace;
+    ({ projectName, installInPlace } = await confirmProjectName(projectName, setupMode));
 
     if (setupMode === 'full') {
       // Include all modules
-      for (const key of Object.keys(OPTIONAL_MODULES)) {
-        selectedModules[key] = true;
-      }
+      selectedModules = Object.fromEntries(Object.keys(OPTIONAL_MODULES).map((key) => [key, true]));
       log('\nFull setup selected - all modules will be included', 'green');
-
-      if (installInPlace) {
-        // Install into the existing directory, preserving .git
-        await installFullIntoExistingDirectory(path.resolve(projectName));
-        log('\nFramework installed into existing directory', 'green');
-      } else {
-        // Execute full setup steps (5 steps) for a fresh directory
-        await cloneTemplate(projectName);
-        pruneCliTooling(path.resolve(projectName), projectName);
-        finishFlakyMigration(path.resolve(projectName));
-        await cleanupGitHistory(projectName);
-        await setupSensitiveData(projectName, setupMode, { overwriteExisting: true });
-
-        // Record installed files so future updates can manage them.
-        const fullProjectPath = path.resolve(projectName);
-        writeManifest(fullProjectPath, buildTemplateFileList(fullProjectPath), getTemplateVersion(fullProjectPath));
-
-        await installDependencies(projectName);
-
-        // Final step
-        logStep('5/5', 'Finalizing setup...');
-        log('Setup complete', 'green');
-      }
+      await runFullSetup(projectName, installInPlace);
     } else if (setupMode === 'specific') {
       // Let user select modules
       log('\nStarting module selection...', 'cyan');

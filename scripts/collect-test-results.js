@@ -290,6 +290,28 @@ function buildAndPushCommit(tmpFile, message) {
   return commitSha;
 }
 
+/** The ledger text with the new entry appended and the retention applied, logging the entries it prunes. */
+function ledgerWith(existing, newEntryLine) {
+  const { retained, dropped } = applyRetention([...existing.split('\n').filter(Boolean), newEntryLine]);
+  if (dropped > 0) {
+    const entries = dropped === 1 ? 'entry' : 'entries';
+    console.log(`  Retention: keeping last ${MAX_RUNS} run(s), pruning ${dropped} older ${entries}.`);
+  }
+  return retained.join('\n') + '\n';
+}
+
+/** Log a failed push: a retry notice, or after the last attempt a warning that the run was not recorded. */
+function reportPushFailure(err, attempt) {
+  if (attempt < PUSH_MAX_RETRIES) {
+    console.log(`  Push failed on attempt ${attempt}/${PUSH_MAX_RETRIES} (${err.message}); retrying…`);
+  } else {
+    console.warn(`  WARNING: failed to push ledger after ${PUSH_MAX_RETRIES} attempts: ${err.message}`);
+    console.warn('  Results not recorded. Continuing without failing the build.');
+    // Surface it on the run summary page too: a log line alone stays hidden behind a green job.
+    if (process.env.GITHUB_ACTIONS) console.log(`::warning title=Flaky ledger not updated::${escapeWorkflowCommand(err.message)}`);
+  }
+}
+
 /**
  * Append newEntryLine to the orphan ledger branch.
  *
@@ -321,34 +343,32 @@ function appendToLedger(newEntryLine, message) {
       return true;
     }
 
-    const existingLines = existing.split('\n').filter(Boolean);
-    existingLines.push(newEntryLine);
-    const { retained, dropped } = applyRetention(existingLines);
-    if (dropped > 0) {
-      console.log(`  Retention: keeping last ${MAX_RUNS} run(s), pruning ${dropped} older ${dropped === 1 ? 'entry' : 'entries'}.`);
-    }
-    const updatedContent = retained.join('\n') + '\n';
-    fs.writeFileSync(tmpFile, updatedContent);
+    fs.writeFileSync(tmpFile, ledgerWith(existing, newEntryLine));
 
     try {
       const commitSha = buildAndPushCommit(tmpFile, message);
       console.log(`  Pushed to ${RESULTS_BRANCH} (${commitSha.slice(0, 7)}, single-commit, attempt ${attempt})`);
       return true;
     } catch (err) {
-      if (attempt < PUSH_MAX_RETRIES) {
-        console.log(`  Push failed on attempt ${attempt}/${PUSH_MAX_RETRIES} (${err.message}); retrying…`);
-      } else {
-        console.warn(`  WARNING: failed to push ledger after ${PUSH_MAX_RETRIES} attempts: ${err.message}`);
-        console.warn('  Results not recorded. Continuing without failing the build.');
-        // Surface it on the run summary page too: a log line alone stays hidden behind a green job.
-        if (process.env.GITHUB_ACTIONS) console.log(`::warning title=Flaky ledger not updated::${escapeWorkflowCommand(err.message)}`);
-      }
+      reportPushFailure(err, attempt);
     } finally {
       if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile);
     }
   }
 
   return false;
+}
+
+/** Log the first failure of each failed spec file. */
+function printFailures(failures) {
+  if (failures.length === 0) return;
+  console.log(`  First failure per failed spec file (${failures.length}):`);
+  for (const f of failures) {
+    console.log(`    - ${f.file}`);
+    console.log(`      context: ${f.context.join(' > ')}`);
+    console.log(`      it: ${f.it}`);
+    if (f.error) console.log(`      error: ${f.error.slice(0, 120)}`);
+  }
 }
 
 function main() {
@@ -360,7 +380,8 @@ function main() {
   console.log('Collecting test results...');
   console.log(`  Report: ${REPORTS_PATH}`);
   console.log(`  Target branch: ${RESULTS_BRANCH}`);
-  console.log(`  Retention: ${MAX_RUNS > 0 ? `last ${MAX_RUNS} run(s)` : 'unbounded'}`);
+  const retention = MAX_RUNS > 0 ? `last ${MAX_RUNS} run(s)` : 'unbounded';
+  console.log(`  Retention: ${retention}`);
 
   // Collection is auxiliary telemetry gated by `always()` in CI: it runs even
   // when the test step produced no reports (crashed early, ran elsewhere, or
@@ -454,15 +475,7 @@ function main() {
   console.log(`  Tests failed:      ${aggregatedStats.failed}`);
   console.log(`  Tests pending:     ${aggregatedStats.pending}`);
   console.log(`  Needed a retry:    ${retried.length}`);
-  if (failures.length > 0) {
-    console.log(`  First failure per failed spec file (${failures.length}):`);
-    for (const f of failures) {
-      console.log(`    - ${f.file}`);
-      console.log(`      context: ${f.context.join(' > ')}`);
-      console.log(`      it: ${f.it}`);
-      if (f.error) console.log(`      error: ${f.error.slice(0, 120)}`);
-    }
-  }
+  printFailures(failures);
 }
 
 if (require.main === module) {

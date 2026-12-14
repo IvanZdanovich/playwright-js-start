@@ -6,7 +6,7 @@
  *
  * Fields: `p` ('P1' | 'P3'; 'P2' is the default and is omitted), `preconditions`, `refs` (URLs),
  * `bugs` (BUG-CONTEXT-NNN ids or tracker URLs), `note` (why the check is shaped this way), `suppressed`
- * ({ since, until?, reason? }: a known failure the flaky-test report masks; it needs `bugs`). The dashboard and
+ * ({ since, until, reason? }: a time-boxed known failure the flaky-test report masks; it needs `bugs`). The dashboard and
  * `npm run report:flaky:suppress` write `suppressed` for you.
  * The `custom/verify-req-config` lint rule validates the same schema statically.
  */
@@ -20,7 +20,10 @@ const FIELD_TO_TYPE = Object.freeze({
 });
 
 /** A suppression as one annotation text: "since 2026-12-07 until 2027-01-06: reason". */
-const describeSuppression = ({ since, until, reason }) => `since ${since}${until ? ` until ${until}` : ''}${reason ? `: ${reason}` : ''}`;
+const describeSuppression = ({ since, until, reason }) => {
+  const span = until ? `since ${since} until ${until}` : `since ${since}`;
+  return reason ? `${span}: ${reason}` : span;
+};
 
 export function req(fields = {}) {
   const unknown = Object.keys(fields).filter((key) => !(key in FIELD_TO_TYPE));

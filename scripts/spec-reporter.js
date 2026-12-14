@@ -134,7 +134,8 @@ class SpecReporter {
     const project = fileSuite.parent?.title;
     const file = this.displayPath(fileSuite.location?.file ?? fileSuite.title);
     this.write();
-    this.write(this.colour.bold(`  ${project ? `${project} › ` : ''}${file}`));
+    const projectPrefix = project ? project + ' › ' : '';
+    this.write(this.colour.bold(`  ${projectPrefix}${file}`));
     this.printSuite(fileSuite, entry, 2);
   }
 
@@ -155,12 +156,12 @@ class SpecReporter {
     this.counts[state] += 1;
     const slow = result && result.duration >= SLOW_MS ? yellow(` (${formatDuration(result.duration)})`) : '';
     if (state === 'passed') this.write(`${indent}${green('✓')} ${grey(test.title)}${slow}`);
-    if (state === 'flaky') this.write(`${indent}${yellow('✓')} ${test.title}${yellow(` (flaky, passed on retry ${result.retry})`)}${slow}`);
-    if (state === 'skipped') this.write(`${indent}${cyan(`- ${test.title}`)}`);
-    if (state === 'notRun') this.write(`${indent}${grey(`○ ${test.title} (not executed)`)}`);
+    if (state === 'flaky') this.write(`${indent}${yellow('✓')} ${test.title}${yellow(' (flaky, passed on retry ' + result.retry + ')')}${slow}`);
+    if (state === 'skipped') this.write(`${indent}${cyan('- ' + test.title)}`);
+    if (state === 'notRun') this.write(`${indent}${grey('○ ' + test.title + ' (not executed)')}`);
     if (state === 'failed') {
       this.failures.push({ test, result });
-      this.write(`${indent}${red(`✗ ${this.failures.length}) ${test.title}`)}${slow}`);
+      this.write(`${indent}${red('✗ ' + this.failures.length + ') ' + test.title)}${slow}`);
     }
   }
 
@@ -171,8 +172,9 @@ class SpecReporter {
     // titlePath: ['', project, file title, ...describe/context titles, test title]
     const titles = test.titlePath().slice(3);
     this.write();
-    this.write(bold(`  ${number}) ${project ? `${project} › ` : ''}${this.displayPath(file.location?.file ?? file.title)}`));
-    titles.forEach((title, index) => this.write(`${'  '.repeat(index + 2)} ${index === titles.length - 1 ? `${title}:` : title}`));
+    const projectPrefix = project ? project + ' › ' : '';
+    this.write(bold(`  ${number}) ${projectPrefix}${this.displayPath(file.location?.file ?? file.title)}`));
+    titles.forEach((title, index) => this.write(`${'  '.repeat(index + 2)} ${index === titles.length - 1 ? title + ':' : title}`));
     const errors = result.errors?.length ? result.errors : [result.error].filter(Boolean);
     const pad = (text) =>
       this.plain(text)
