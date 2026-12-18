@@ -91,16 +91,15 @@ export default [
     },
   },
   {
-    // The CLI and the parallel runner start npm, npx, and git by name from the user's PATH on purpose; scripts/git-exec-lib.js
+    // The CLI starts npm, npx, and git by name from the user's PATH on purpose; scripts/git-exec-lib.js
     // resolves git from fixed directories where it matters.
     files: ['bin/**/*.js'],
     rules: { 'sonarjs/no-os-command-from-path': 'off' },
   },
   {
-    // Specs assert through commands (verify… helpers), which the rule cannot see, and skip blocked checks with it.skip and
-    // req bugs on purpose.
+    // Specs assert through commands (verify… helpers), which the rule cannot see.
     files: SPECS,
-    rules: { 'sonarjs/assertions-in-tests': 'off', 'sonarjs/no-skipped-tests': 'off' },
+    rules: { 'sonarjs/assertions-in-tests': 'off' },
   },
   {
     // A fixture the spec-reporter test runs: its trivial and skipped tests are the input under test.

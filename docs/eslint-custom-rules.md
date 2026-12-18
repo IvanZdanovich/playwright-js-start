@@ -32,10 +32,9 @@ matched that rule's scope gate, such as `.spec.js`, `.api.commands.js`, `/comman
 
 Lint also runs the recommended SonarQube JavaScript rules (`eslint-plugin-sonarjs`), so lint, the pre-commit hook, and
 your editor report what a SonarQube or SonarCloud scan would: cognitive complexity, nested template literals and
-ternaries, slow regular expressions, and the rest. `eslint.config.mjs` turns four of them off where they do not fit,
-each with its reason: assertions and skipped tests in specs (specs assert through commands and skip blocked checks with
-`req` bugs), `it.fixme` mentions, and commands run by name in the CLI. `sonar-project.properties` sets the same
-exceptions for a scanner run.
+ternaries, slow regular expressions, and the rest. `eslint.config.mjs` turns three of them off where they do not fit,
+each with its reason: assertions in specs (specs assert through commands), `it.fixme` mentions, and commands run by
+name in the CLI.
 
 ## Rules by concern
 
