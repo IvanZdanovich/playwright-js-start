@@ -149,19 +149,33 @@ function addPathToStructure(structure, pathStr) {
   }
 }
 
+/** The level of a block, read from its title keyword, which verify-test-title-pattern enforces per nesting depth. */
+function levelOf(title) {
+  if (title.includes(' Given ')) return 'describe';
+  return title.includes(' When ') ? 'context' : 'it';
+}
+
+/** The text of the string literal opening at `start` (quote included), escapes kept as written; null if it never closes. */
+function stringLiteralAt(content, start) {
+  const quote = content[start];
+  for (let i = start + 1; i < content.length; i++) {
+    if (content[i] === '\\') i++;
+    else if (content[i] === quote) return content.slice(start + 1, i);
+  }
+  return null;
+}
+
 /**
  * Extract all test block titles from a JavaScript file using regex.
  */
 function extractTitlesFromFile(content) {
   const titles = [];
-  // describe/context/it(...) and their .skip/only/fixme/fail(...) forms; Playwright's test(...) and test.describe(...) too
-  const blockPattern = /(?<![.\w])(?:describe|context|it|test(?:\.describe)?)(?:\.(?:skip|only|fixme|fail))?\s*\(\s*(['"`])((?:(?!\1)[^\\]|\\.)*)\1/g;
-  let match;
-  while ((match = blockPattern.exec(content)) !== null) {
-    const title = match[2];
-    // The level is read from the title keyword, which verify-test-title-pattern enforces per nesting depth.
-    const type = / Given /.test(title) ? 'describe' : / When /.test(title) ? 'context' : 'it';
-    titles.push({ type, title });
+  // describe/context/it(...) and their .skip/only/fixme/fail(...) forms; Playwright's test(...) and test.describe(...) too.
+  // The pattern finds the call; the quoted title after it is read by stringLiteralAt.
+  const callPattern = /(?<![.\w])(?:describe|context|it|test(?:\.describe)?)(?:\.(?:skip|only|fixme|fail))?\s*\(\s*(?=['"`])/g;
+  for (const match of content.matchAll(callPattern)) {
+    const title = stringLiteralAt(content, match.index + match[0].length);
+    if (title !== null) titles.push({ type: levelOf(title), title });
   }
   return titles;
 }

@@ -9,11 +9,11 @@
 
 A Playwright starter built on the Constraints → Examples → Specs approach: every requirement is an executable
 Given/When/Then spec whose asserted values trace back to one named constraint. It is a port of
-[cypress-start](https://github.com/IvanZdanovich/cypress-start); see [Migration from cypress-start](docs/migration-from-cypress.md).
+[cypress-start](https://github.com/IvanZdanovich/cypress-start).
 
 ## Quick Start
 
-Prerequisites: Node.js 26 or newer, npm, Git.
+Prerequisites: Node.js 26.15.1 or newer, npm, Git.
 
 ### Create a project with the CLI
 
@@ -31,8 +31,7 @@ npx playwright-js-start my-project
   Answers can be piped, for example `printf '2\ny\nn\n…' | npx playwright-js-start .`.
 - **Update** in an existing project applies the latest template, removes files the template dropped, and keeps your
   credentials and project data files. A `.playwright-start-manifest.json` file records what the template installed.
-  It also moves an older `scripts/flaky-suppressions.json` into the specs and then removes the one-time migration
-  script; see [Flaky test analysis](docs/flaky-test-analysis.md#migrating-from-flaky-suppressionsjson).
+  Template scripts in `package.json` are refreshed too, so give your own variant of `test` or `lint` its own name.
 
 Set `PLAYWRIGHT_START_TEMPLATE_URL` to scaffold from a fork or a local clone. In the template repository the CLI lives
 in `bin/` and its tests run with `node --test 'bin/__tests__/*.test.js'`; scaffolded projects do not include it.
@@ -41,7 +40,6 @@ in `bin/` and its tests run with `node --test 'bin/__tests__/*.test.js'`; scaffo
 
 ```bash
 npm install
-npm run report:flaky:migrate   # once: removes the one-time migration script, after moving any older flaky-suppressions.json
 npx playwright install --with-deps chromium
 cp playwright/sensitive-data/env-users.example.json playwright/sensitive-data/dev-users.json
 npm test
@@ -95,7 +93,10 @@ The **sign-off report** (`npm run report:signoff`) turns the last run into a che
 specs ordered by risk, failures with screenshots, and the bugs each check references
 ([docs](docs/signoff-report.md)).
 
-<img alt="Sign-off report: run summary and coverage overview" src="https://raw.githubusercontent.com/IvanZdanovich/playwright-js-start/main/assets/signoff-report.png">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/IvanZdanovich/playwright-js-start/main/assets/signoff-report-dark.png">
+  <img alt="Sign-off report: run summary and coverage overview" src="https://raw.githubusercontent.com/IvanZdanovich/playwright-js-start/main/assets/signoff-report.png">
+</picture>
 
 ## Project Structure
 
@@ -173,7 +174,7 @@ npm run report:signoff     # manual sign-off checklist from the last run → rep
 npm run report:flaky       # flaky-test analysis from the CI ledger → reports/flaky-tests.md
 npm run report:flaky:manage -- --json list   # non-interactive suppress/exclude commands for scripts and agents
 npm run dashboard          # live test dashboard on http://127.0.0.1:4173: local and CI runs, flaky tests, plan
-npm run dashboard:build    # read-only test dashboard → reports/dashboard.html (CI uploads it after every run)
+npm run dashboard:build    # read-only test dashboard → reports/dashboard.html (in CI, only when a manual run asks for it)
 npm run dashboard:summary  # Markdown summary of the latest CI run (the GitHub job summary in CI)
 npm run local-runs         # list the saved local runs (the last 20); -- --delete <id>... or -- --keep <n> deletes
 npm run check:references   # fails when bug-log/bug-log.json and the specs' req({ bugs }) disagree
@@ -195,7 +196,6 @@ npm run colours -- help    # colour theme CLI
 - [Constraints → Examples → Specs](docs/constraints-examples-specs-approach.md)
 - [CES vs. traditional RM tools](docs/comparison-spec-vs-rm-tool.md)
 - [FAQ](docs/faq.md)
-- [Migration from cypress-start](docs/migration-from-cypress.md)
 - [Parallel execution](docs/parallel-execution.md)
 - [Timeouts](docs/timeouts.md)
 - [Localization](docs/localization-testing.md)

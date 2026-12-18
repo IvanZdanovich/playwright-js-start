@@ -35,6 +35,15 @@ function reportFiles(location) {
     .map((name) => path.join(location, name));
 }
 
+/**
+ * Reports hold absolute paths of the checkout that ran the tests. CI builds the dashboard in another job, so an
+ * attachment is looked up at the same place in this checkout.
+ */
+function inThisCheckout(attachment, reportRoot) {
+  const relative = attachment.path && reportRoot ? path.relative(reportRoot, attachment.path) : '..';
+  return relative.startsWith('..') ? attachment : { ...attachment, path: path.resolve(relative) };
+}
+
 function toTest(spec, suitePath, test) {
   const last = test.results?.[test.results.length - 1] ?? {};
   const state = test.status === 'expected' && last.status === 'skipped' ? 'pending' : (STATE_BY_STATUS[test.status] ?? 'failed');
@@ -92,12 +101,13 @@ function readPlaywrightReports(location) {
       continue;
     }
     const rootDir = report.config?.rootDir ?? '';
+    const reportRoot = report.config?.configFile ? path.dirname(report.config.configFile) : process.cwd();
     for (const fileSuite of report.suites ?? []) {
       const specFile = path
-        .join(path.relative(process.cwd(), rootDir) || '.', fileSuite.file ?? fileSuite.title)
+        .join(path.relative(reportRoot, rootDir) || '.', fileSuite.file ?? fileSuite.title)
         .split(path.sep)
         .join('/');
-      const tests = collect(fileSuite, [], []);
+      const tests = collect(fileSuite, [], []).map((test) => ({ ...test, attachments: test.attachments.map((attachment) => inThisCheckout(attachment, reportRoot)) }));
       const known = bySpec.get(specFile);
       bySpec.set(specFile, { file: specFile, tests: [...(known?.tests ?? []), ...tests], startTime: report.stats?.startTime ?? null });
     }

@@ -1,6 +1,6 @@
 {
   "name": "playwright-js-start",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "description": "Playwright testing framework starter built on the Constraints → Examples → Specs approach, with a playwright-js-start CLI",
   "repository": {
     "type": "git",
@@ -39,6 +39,8 @@
     "sync:l10n": "node scripts/l10n.js sync",
     "sync": "node scripts/colours.js sync && node scripts/l10n.js sync",
     "lint": "eslint . --format stylish --fix",
+    "lint:check": "node scripts/pre-commit-lint.js",
+    "precommit:check": "node scripts/pre-commit-lint.js",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "validate": "node scripts/validate-guidance.js",
@@ -48,6 +50,9 @@
     "report:coverage:integration-api": "node scripts/analyze-coverage-gaps.js --type=integration-api --format=markdown --output=reports/coverage-integration-api.md",
     "report:coverage:e2e-ui": "node scripts/analyze-coverage-gaps.js --type=e2e-ui --format=markdown --output=reports/coverage-e2e-ui.md",
     "report:coverage:check": "node scripts/analyze-coverage-gaps.js --type=all --threshold=80",
+    "report:coverage:check:integration-ui": "node scripts/analyze-coverage-gaps.js --type=integration-ui --threshold=80",
+    "report:coverage:check:integration-api": "node scripts/analyze-coverage-gaps.js --type=integration-api --threshold=80",
+    "report:coverage:check:e2e-ui": "node scripts/analyze-coverage-gaps.js --type=e2e-ui --threshold=80",
     "report:coverage": "node scripts/analyze-coverage-gaps.js --type=all --format=markdown --output=reports/coverage-gaps.md",
     "report:flaky": "node scripts/analyze-flaky-tests.js --output reports/flaky-tests.md",
     "report:flaky:all": "node scripts/analyze-flaky-tests.js --output reports/flaky-tests-all.md",
@@ -57,7 +62,6 @@
     "report:flaky:unsuppress": "node scripts/manage-flaky-suppressions.js --remove",
     "report:flaky:exclude-run": "node scripts/manage-flaky-suppressions.js --exclude-runs",
     "report:flaky:restore-run": "node scripts/manage-flaky-suppressions.js --restore-runs",
-    "report:flaky:migrate": "node scripts/migrate-flaky-suppressions.js",
     "report:flaky:review": "node scripts/manage-flaky-suppressions.js --review",
     "report:flaky:manage": "node scripts/manage-flaky-suppressions.js",
     "report:signoff": "node scripts/generate-signoff-report.js",
@@ -71,18 +75,19 @@
   "author": "Ivan Zdanovich",
   "license": "MIT",
   "engines": {
-    "node": ">=26"
+    "node": ">=26.15.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@playwright/test": "1.65.2",
-    "@types/node": "^26.6.11",
-    "eslint": "^10.16.0",
-    "eslint-config-prettier": "^10.1.9",
-    "eslint-plugin-playwright": "^2.12.2",
+    "@playwright/test": "1.66.1",
+    "@types/node": "^26.6.12",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-playwright": "^2.12.3",
     "eslint-plugin-prettier": "^5.5.7",
+    "eslint-plugin-sonarjs": "^4.2.3",
     "espree": "^11.2.0",
     "globals": "^17.15.0",
-    "prettier": "^3.10.2"
+    "prettier": "^3.10.3"
   }
 }

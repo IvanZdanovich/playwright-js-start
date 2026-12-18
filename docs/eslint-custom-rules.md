@@ -28,6 +28,14 @@ matched that rule's scope gate, such as `.spec.js`, `.api.commands.js`, `/comman
   single-line unused selectors and examples), then reports the remaining violations.
 - `npx eslint <path>` — reports violations for one file or folder without changing files.
 
+### SonarQube rules
+
+Lint also runs the recommended SonarQube JavaScript rules (`eslint-plugin-sonarjs`), so lint, the pre-commit hook, and
+your editor report what a SonarQube or SonarCloud scan would: cognitive complexity, nested template literals and
+ternaries, slow regular expressions, and the rest. `eslint.config.mjs` turns three of them off where they do not fit,
+each with its reason: assertions in specs (specs assert through commands), `it.fixme` mentions, and commands run by
+name in the CLI.
+
 ## Rules by concern
 
 **Titles and structure**
@@ -78,8 +86,8 @@ matched that rule's scope gate, such as `.spec.js`, `.api.commands.js`, `/comman
 - `refs` — non-empty array of valid HTTP/HTTPS URLs.
 - `bugs` — non-empty array of bug IDs or valid URLs. Bug IDs use `BUG-[A-Z0-9]+-NNN`, for example `BUG-LOGIN-001`.
 - `note` — non-empty string explaining the checks.
-- `suppressed` — a known failure masked in the flaky-test report: an object with `since` (required), `until`, both
-  `'YYYY-MM-DD'` with `until` not before `since`, and an optional non-empty `reason`. It needs `bugs` in the same `req`.
+- `suppressed` — a known failure masked in the flaky-test report: an object with `since` and `until` (both required),
+  both `'YYYY-MM-DD'` with `until` not before `since`, and an optional non-empty `reason`. It needs `bugs` in the same `req`.
 
 Unknown keys, empty arrays, and empty notes are errors. The rule validates field shape only; the spec-writing docs and
 skills define what belongs in each field.

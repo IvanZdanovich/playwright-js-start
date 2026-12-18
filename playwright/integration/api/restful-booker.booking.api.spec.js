@@ -54,7 +54,7 @@ describe('RestfulBooker.Booking: Given no preconditions', () => {
       const response = await restfulBooker__createBooking__POST(apiRequest, examples.createRequests.withoutAdditionalNeeds);
       expect(response.status).toBe(HTTP_STATUS.OK);
       examples.validBookings.withoutAdditionalNeeds.bookingId = response.body.bookingid;
-      expect(response.body.booking.additionalneeds).toBe(undefined);
+      expect(response.body.booking.additionalneeds).toBeUndefined();
     });
   });
 

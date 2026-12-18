@@ -2,6 +2,7 @@ import js from '@eslint/js';
 import globals from 'globals';
 import playwright from 'eslint-plugin-playwright';
 import prettierRecommended from 'eslint-plugin-prettier/recommended';
+import sonarjs from 'eslint-plugin-sonarjs';
 import customPlugin from './eslint-plugin-custom-rules/index.js';
 
 // Enable every custom rule registered in the plugin's index.js so the config can never drift out of sync with the
@@ -21,6 +22,8 @@ export default [
     ignores: ['**/node_modules', 'reports/**', 'test-results/**', '**/*.d.ts'],
   },
   js.configs.recommended,
+  // The SonarQube JavaScript rules (SonarJS), so lint and the pre-commit hook report what a Sonar scan would.
+  sonarjs.configs.recommended,
   prettierRecommended,
   {
     languageOptions: {
@@ -79,5 +82,28 @@ export default [
     rules: {
       'no-magic-numbers': ['warn', { ignore: [0, 1, -1], ignoreArrayIndexes: true }],
     },
+  },
+  // SonarJS rules that do not fit this framework, each for the stated reason:
+  {
+    rules: {
+      // Flags every mention of the `it.fixme` modifier; custom/verify-todos-have-links already checks task comments.
+      'sonarjs/fixme-tag': 'off',
+    },
+  },
+  {
+    // The CLI starts npm, npx, and git by name from the user's PATH on purpose; scripts/git-exec-lib.js
+    // resolves git from fixed directories where it matters.
+    files: ['bin/**/*.js'],
+    rules: { 'sonarjs/no-os-command-from-path': 'off' },
+  },
+  {
+    // Specs assert through commands (verify… helpers), which the rule cannot see.
+    files: SPECS,
+    rules: { 'sonarjs/assertions-in-tests': 'off' },
+  },
+  {
+    // A fixture the spec-reporter test runs: its trivial and skipped tests are the input under test.
+    files: ['scripts/__tests__/spec-reporter/**'],
+    rules: { 'sonarjs/no-trivial-assertions': 'off', 'sonarjs/no-skipped-tests': 'off', 'sonarjs/assertions-in-tests': 'off' },
   },
 ];
