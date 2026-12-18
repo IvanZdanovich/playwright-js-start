@@ -1,5 +1,5 @@
 # The image tag must equal the @playwright/test version in package.json, or the bundled browsers do not match.
-FROM mcr.microsoft.com/playwright:v1.66.0-noble
+FROM mcr.microsoft.com/playwright:v1.66.1-noble
 
 WORKDIR /e2e
 

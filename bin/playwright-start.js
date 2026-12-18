@@ -85,6 +85,8 @@ const OPTIONAL_MODULES = {
     files: ['eslint-plugin-custom-rules/', 'eslint.config.mjs', 'scripts/setup-git-hooks.js', 'scripts/pre-commit-lint.js', 'scripts/git-exec-lib.js', 'scripts/thresholds.json', 'sonar-project.properties', '.prettierrc.js', '.prettierignore'],
     scripts: {
       lint: 'eslint . --format stylish --fix',
+      'lint:check': 'node scripts/pre-commit-lint.js',
+      'precommit:check': 'node scripts/pre-commit-lint.js',
       'test:rules': "node --test 'eslint-plugin-custom-rules/__tests__/*.test.js'",
       'hooks:setup': 'node scripts/setup-git-hooks.js',
       // Guarded so `npm install` keeps working if the hook script is later removed.
@@ -115,7 +117,7 @@ const OPTIONAL_MODULES = {
   githubWorkflow: {
     name: 'GitHub Actions Workflow',
     description: 'CI/CD workflow that checks formatting, lint, rules, and guidance, runs the suite, and records flaky-test results',
-    files: ['.github/workflows/'],
+    files: ['.github/workflows/', '.github/dependabot.yml'],
     // The workflow runs test:rules, validate, and scripts/collect-test-results.js on every push.
     requires: ['core', 'eslintCustomRules', 'guidanceCheck', 'testReports'],
   },
@@ -136,14 +138,12 @@ const OPTIONAL_MODULES = {
       'scripts/local-runs.js',
       'scripts/dashboard/',
       'scripts/__tests__/dashboard.test.js',
+      'scripts/__tests__/multi-dashboard.test.js',
       'scripts/__tests__/suppressions.test.js',
       'scripts/__tests__/flaky-report.test.js',
       'scripts/__tests__/local-runs.test.js',
       'scripts/excluded-runs.json',
       'scripts/excluded-runs.schema.json',
-      // Temporary: moves an earlier version's scripts/flaky-suppressions.json into the specs and excluded-runs.json.
-      'scripts/migrate-flaky-suppressions.js',
-      'scripts/__tests__/migrate-flaky-suppressions.test.js',
       'scripts/generate-signoff-report.js',
       'scripts/playwright-report-lib.js',
       'scripts/report-template/',
@@ -160,6 +160,9 @@ const OPTIONAL_MODULES = {
       'report:coverage:integration-api': 'node scripts/analyze-coverage-gaps.js --type=integration-api --format=markdown --output=reports/coverage-integration-api.md',
       'report:coverage:e2e-ui': 'node scripts/analyze-coverage-gaps.js --type=e2e-ui --format=markdown --output=reports/coverage-e2e-ui.md',
       'report:coverage:check': 'node scripts/analyze-coverage-gaps.js --type=all --threshold=80',
+      'report:coverage:check:integration-ui': 'node scripts/analyze-coverage-gaps.js --type=integration-ui --threshold=80',
+      'report:coverage:check:integration-api': 'node scripts/analyze-coverage-gaps.js --type=integration-api --threshold=80',
+      'report:coverage:check:e2e-ui': 'node scripts/analyze-coverage-gaps.js --type=e2e-ui --threshold=80',
       'report:flaky': 'node scripts/analyze-flaky-tests.js --output reports/flaky-tests.md',
       'report:flaky:all': 'node scripts/analyze-flaky-tests.js --output reports/flaky-tests-all.md',
       'report:flaky:qa': 'node scripts/analyze-flaky-tests.js --env qa --output reports/flaky-tests-qa.md',
@@ -168,13 +171,14 @@ const OPTIONAL_MODULES = {
       'report:flaky:unsuppress': 'node scripts/manage-flaky-suppressions.js --remove',
       'report:flaky:exclude-run': 'node scripts/manage-flaky-suppressions.js --exclude-runs',
       'report:flaky:restore-run': 'node scripts/manage-flaky-suppressions.js --restore-runs',
-      'report:flaky:migrate': 'node scripts/migrate-flaky-suppressions.js',
       'report:flaky:review': 'node scripts/manage-flaky-suppressions.js --review',
       'report:flaky:manage': 'node scripts/manage-flaky-suppressions.js',
       'report:signoff': 'node scripts/generate-signoff-report.js',
       dashboard: 'node scripts/dashboard/server.js',
       'dashboard:build': 'node scripts/dashboard/build.js',
       'dashboard:summary': 'node scripts/dashboard/summary.js',
+      'dashboard:multi:build': 'node scripts/dashboard/multi/build.js',
+      'dashboard:multi:summary': 'node scripts/dashboard/multi/summary.js',
       'check:references': 'node scripts/check-references.js',
       'local-runs': 'node scripts/local-runs.js',
     },
@@ -187,6 +191,9 @@ const OPTIONAL_MODULES = {
     requires: ['core'],
   },
 };
+
+// The script `npm init` writes. It is not the user's own, so the template's script replaces it.
+const NPM_TEST_PLACEHOLDER = 'echo "Error: no test specified" && exit 1';
 
 let rl;
 
@@ -267,10 +274,6 @@ ${COLORS.bright}${COLORS.blue}╔═══════════════�
 
 // Files that must never be overwritten or deleted by an update because they are
 // owned by the user (credentials, dependency manifests, VCS metadata).
-// Data files an earlier version shipped that an update must keep, although the template dropped them, until the project
-// migrates them: scripts/flaky-suppressions.json holds suppressions only `npm run report:flaky:migrate` can move.
-const RETIRED_DATA_FILES = new Set(['scripts/flaky-suppressions.json']);
-
 function isExcludedFromUpdate(relPath) {
   const normalized = relPath.split(path.sep).join('/');
 
@@ -278,7 +281,6 @@ function isExcludedFromUpdate(relPath) {
   if (normalized === 'package-lock.json') return true;
   if (normalized === 'yarn.lock') return true;
   if (normalized === MANIFEST_FILE) return true;
-  if (RETIRED_DATA_FILES.has(normalized)) return true;
   if (normalized.startsWith('.git/')) return true;
   if (normalized.startsWith('node_modules/')) return true;
 
@@ -482,18 +484,6 @@ async function cloneTemplate(projectName) {
 // Dependency versions always follow the template. A script name the project already uses keeps its command unless
 // `overwriteScripts` is set (update mode, where the scripts belong to the template), so a project's own `test` or
 // `lint` survives; the skipped names are logged so the user can reconcile them.
-// Scripts that earlier template versions added under another name. Merging removes one only while it still holds the
-// template's command, so a script the user changed is kept.
-const RETIRED_SCRIPTS = {
-  'report:suppress': 'node scripts/manage-flaky-suppressions.js --add',
-  'report:unsuppress': 'node scripts/manage-flaky-suppressions.js --remove',
-  'report:suppress-run': 'node scripts/manage-flaky-suppressions.js --add-runs',
-  'report:unsuppress-run': 'node scripts/manage-flaky-suppressions.js --remove-runs',
-  'report:review': 'node scripts/manage-flaky-suppressions.js --review',
-  'report:flaky:suppress-run': 'node scripts/manage-flaky-suppressions.js --add-runs',
-  'report:flaky:unsuppress-run': 'node scripts/manage-flaky-suppressions.js --remove-runs',
-};
-
 // The scripts of the selected modules, and their devDependencies at the template's versions.
 function collectModuleEntries(selectedModules, sourcePackageJson) {
   const selected = Object.entries(OPTIONAL_MODULES).filter(([key]) => selectedModules[key]);
@@ -503,18 +493,37 @@ function collectModuleEntries(selectedModules, sourcePackageJson) {
   return { scriptsToAdd, depsToAdd };
 }
 
-// Merges scripts and devDependencies into an existing package.json and drops retired scripts still at their old
-// command. Returns the script names that keep the project's own command, which are left out of the merge.
+// Merges scripts and devDependencies into an existing package.json. Returns the script names that keep the project's own command, which are left out of the merge.
 function mergeIntoPackageJson(packageJson, scriptsToAdd, depsToAdd, overwriteScripts) {
-  const existingScripts = packageJson.scripts || {};
+  const existingScripts = Object.fromEntries(Object.entries(packageJson.scripts || {}).filter(([, command]) => command !== NPM_TEST_PLACEHOLDER));
   const keptScripts = overwriteScripts ? [] : Object.keys(scriptsToAdd).filter((name) => name in existingScripts && existingScripts[name] !== scriptsToAdd[name]);
   const merged = Object.fromEntries(Object.entries(scriptsToAdd).filter(([name]) => !keptScripts.includes(name)));
   packageJson.scripts = { ...existingScripts, ...merged };
-  for (const [name, command] of Object.entries(RETIRED_SCRIPTS)) {
-    if (packageJson.scripts[name] === command) delete packageJson.scripts[name];
-  }
   packageJson.devDependencies = { ...packageJson.devDependencies, ...depsToAdd };
   return keptScripts;
+}
+
+function compareVersions(a, b) {
+  return a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+}
+
+// The lowest Node version a range allows, as [major, minor, patch]; zeros when the range has no lower bound.
+function lowestNodeVersion(range) {
+  const bounds = String(range || '')
+    .split('||')
+    .map((part) => part.trim().replace(/^[>=^~v\s]+/, ''))
+    .map((version) => (/^\d/.test(version) ? version.split(/[.\s]/) : []))
+    .map((parts) => [0, 1, 2].map((index) => Number.parseInt(parts[index], 10) || 0));
+  return bounds.toSorted(compareVersions)[0];
+}
+
+// Raises the project's Node requirement to the template's when it allows an older version, since the template raises its
+// own for security fixes. A stricter range and the other engines stay as they are.
+function raiseNodeRequirement(packageJson, templateRange) {
+  const current = packageJson.engines?.node;
+  if (!templateRange || compareVersions(lowestNodeVersion(current), lowestNodeVersion(templateRange)) >= 0) return;
+  packageJson.engines = { ...packageJson.engines, node: templateRange };
+  log(`  Node requirement: ${current || 'none'} → ${templateRange}`, 'yellow');
 }
 
 async function copyOrUpdatePackageJson(projectPath, selectedModules, tempPath, options = {}) {
@@ -555,6 +564,9 @@ async function copyOrUpdatePackageJson(projectPath, selectedModules, tempPath, o
 
     log('  ✓ New package.json created', 'green');
   }
+
+  // The core module runs the suite, so a project with it needs the template's Node version.
+  if (selectedModules.core) raiseNodeRequirement(packageJson, sourcePackageJson.engines?.node);
 
   // Write package.json
   fs.writeFileSync(packageJsonPath, JSON.stringify(packageJson, null, 2) + '\n');
@@ -619,29 +631,6 @@ function mergeGitignore(projectPath, templatePath) {
 }
 
 // Copies the selected modules, plus the modules they require, and returns the final selection.
-// Temporary, with scripts/migrate-flaky-suppressions.js: the CLI runs the migration after every setup and update, and
-// the script removes itself, its test, and its npm script once there is nothing left to migrate.
-const FLAKY_MIGRATION_SCRIPT = 'scripts/migrate-flaky-suppressions.js';
-
-/**
- * Runs the flaky-suppressions migration in the project, if the project has it.
- * @returns {'absent'|'removed'|'needs-install'|'kept'} removed: nothing is left of the migration; needs-install: an old
- * file waits for `npm install`; kept: entries the script could not place stay in the old file.
- */
-function finishFlakyMigration(projectPath) {
-  const script = path.join(projectPath, FLAKY_MIGRATION_SCRIPT);
-  if (!fs.existsSync(script)) return 'absent';
-  const hasLegacy = fs.existsSync(path.join(projectPath, 'scripts', 'flaky-suppressions.json'));
-  if (hasLegacy && !fs.existsSync(path.join(projectPath, 'node_modules'))) return 'needs-install';
-  const run = spawnSync(process.execPath, [script], { cwd: projectPath, stdio: hasLegacy ? 'inherit' : 'pipe' });
-  return run.status === 0 && !fs.existsSync(script) ? 'removed' : 'kept';
-}
-
-function reportFlakyMigration(outcome) {
-  if (outcome === 'needs-install') log('  scripts/flaky-suppressions.json is from an earlier version: run "npm install", then "npm run report:flaky:migrate".', 'yellow');
-  if (outcome === 'kept') log('  Some suppressions stay in scripts/flaky-suppressions.json (see above): fix them, then run "npm run report:flaky:migrate".', 'yellow');
-}
-
 // Copies each selected module's files from the template, keeping a seed-only file the project already has. Returns
 // every file of the selected modules, to record in the manifest.
 function copyModuleFiles(projectPath, tempPath, selectedModules) {
@@ -698,7 +687,6 @@ async function copySpecificFiles(projectName, requestedModules) {
     // Record installed files so a future update can manage them.
     const templateVersion = getTemplateVersion(tempPath);
     writeManifest(projectPath, installedFiles, templateVersion);
-    reportFlakyMigration(finishFlakyMigration(projectPath));
 
     // Clean up temp directory
     fs.rmSync(tempPath, { recursive: true, force: true });
@@ -850,7 +838,6 @@ async function updateProject(target) {
     log(`  ✓ ${deleted} obsolete file(s) removed`, 'green');
 
     writeManifest(projectPath, newFiles, templateVersion);
-    reportFlakyMigration(finishFlakyMigration(projectPath));
 
     logStep('5/5', 'Staging changes for review...');
     if (gitAvailable) {
@@ -982,7 +969,6 @@ async function installFullIntoExistingDirectory(projectPath) {
     logStep('4/4', 'Installing dependencies...');
     log('This may take a few minutes...', 'yellow');
     runNpmInstall(projectPath, 'Run "npm install" manually.');
-    reportFlakyMigration(finishFlakyMigration(projectPath));
   } finally {
     if (fs.existsSync(tempPath)) {
       fs.rmSync(tempPath, { recursive: true, force: true });
@@ -1183,7 +1169,6 @@ async function runFullSetup(projectName, installInPlace) {
     // Execute full setup steps (5 steps) for a fresh directory
     await cloneTemplate(projectName);
     pruneCliTooling(path.resolve(projectName), projectName);
-    finishFlakyMigration(path.resolve(projectName));
     await cleanupGitHistory(projectName);
     await setupSensitiveData(projectName, 'full', { overwriteExisting: true });
 
@@ -1279,7 +1264,6 @@ if (require.main === module) {
 module.exports = {
   OPTIONAL_MODULES,
   pruneCliTooling,
-  RETIRED_SCRIPTS,
   MANIFEST_FILE,
   validateProjectName,
   copySpecificFiles,
@@ -1296,7 +1280,6 @@ module.exports = {
   getTemplateVersion,
   syncTemplateFiles,
   deleteObsoleteFiles,
-  finishFlakyMigration,
   createSensitiveDataFilesFromExample,
   runNpmInstall,
   updateProject,

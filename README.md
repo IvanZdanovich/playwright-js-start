@@ -13,7 +13,7 @@ Given/When/Then spec whose asserted values trace back to one named constraint. I
 
 ## Quick Start
 
-Prerequisites: Node.js 26 or newer, npm, Git.
+Prerequisites: Node.js 26.15.1 or newer, npm, Git.
 
 ### Create a project with the CLI
 
@@ -31,8 +31,7 @@ npx playwright-js-start my-project
   Answers can be piped, for example `printf '2\ny\nn\n…' | npx playwright-js-start .`.
 - **Update** in an existing project applies the latest template, removes files the template dropped, and keeps your
   credentials and project data files. A `.playwright-start-manifest.json` file records what the template installed.
-  It also moves an older `scripts/flaky-suppressions.json` into the specs and then removes the one-time migration
-  script; see [Flaky test analysis](docs/flaky-test-analysis.md#migrating-from-flaky-suppressionsjson).
+  Template scripts in `package.json` are refreshed too, so give your own variant of `test` or `lint` its own name.
 
 Set `PLAYWRIGHT_START_TEMPLATE_URL` to scaffold from a fork or a local clone. In the template repository the CLI lives
 in `bin/` and its tests run with `node --test 'bin/__tests__/*.test.js'`; scaffolded projects do not include it.
@@ -41,7 +40,6 @@ in `bin/` and its tests run with `node --test 'bin/__tests__/*.test.js'`; scaffo
 
 ```bash
 npm install
-npm run report:flaky:migrate   # once: removes the one-time migration script, after moving any older flaky-suppressions.json
 npx playwright install --with-deps chromium
 cp playwright/sensitive-data/env-users.example.json playwright/sensitive-data/dev-users.json
 npm test
@@ -173,7 +171,8 @@ npm run report:signoff     # manual sign-off checklist from the last run → rep
 npm run report:flaky       # flaky-test analysis from the CI ledger → reports/flaky-tests.md
 npm run report:flaky:manage -- --json list   # non-interactive suppress/exclude commands for scripts and agents
 npm run dashboard          # live test dashboard on http://127.0.0.1:4173: local and CI runs, flaky tests, plan
-npm run dashboard:build    # read-only test dashboard → reports/dashboard.html (CI uploads it after every run)
+npm run dashboard:build    # read-only test dashboard → reports/dashboard.html (in CI, only when a manual run asks for it)
+npm run dashboard:multi:build  # one read-only dashboard for several repositories → reports/multi-dashboard.html
 npm run dashboard:summary  # Markdown summary of the latest CI run (the GitHub job summary in CI)
 npm run local-runs         # list the saved local runs (the last 20); -- --delete <id>... or -- --keep <n> deletes
 npm run check:references   # fails when bug-log/bug-log.json and the specs' req({ bugs }) disagree
@@ -203,6 +202,7 @@ npm run colours -- help    # colour theme CLI
 - [Flaky test analysis](docs/flaky-test-analysis.md)
 - [Sign-off report](docs/signoff-report.md)
 - [Test dashboard](docs/dashboard.md)
+- [Consolidated multi-project dashboard](docs/multi-dashboard.md)
 - [Custom ESLint rules](docs/eslint-custom-rules.md)
 - [Pre-commit check](docs/pre-commit-check.md)
 - [Git strategy](docs/git-strategy.md)
