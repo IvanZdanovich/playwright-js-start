@@ -139,6 +139,7 @@ const OPTIONAL_MODULES = {
       'scripts/dashboard/',
       'scripts/__tests__/dashboard.test.js',
       'scripts/__tests__/multi-dashboard.test.js',
+      'scripts/__tests__/playwright-report-lib.test.js',
       'scripts/__tests__/suppressions.test.js',
       'scripts/__tests__/flaky-report.test.js',
       'scripts/__tests__/local-runs.test.js',
@@ -177,8 +178,6 @@ const OPTIONAL_MODULES = {
       dashboard: 'node scripts/dashboard/server.js',
       'dashboard:build': 'node scripts/dashboard/build.js',
       'dashboard:summary': 'node scripts/dashboard/summary.js',
-      'dashboard:multi:build': 'node scripts/dashboard/multi/build.js',
-      'dashboard:multi:summary': 'node scripts/dashboard/multi/summary.js',
       'check:references': 'node scripts/check-references.js',
       'local-runs': 'node scripts/local-runs.js',
     },
@@ -297,10 +296,10 @@ function isExcludedFromUpdate(relPath) {
   return /^playwright\/sensitive-data\//.test(normalized) && !normalized.endsWith('env-users.example.json');
 }
 
-// Data files the project edits over time (logged bugs, flaky suppressions,
-// auto-tightened lint thresholds). An update creates them when missing but never
+// Files the project edits over time (logged bugs, excluded runs, auto-tightened
+// lint thresholds, dashboard settings). An update creates them when missing but never
 // overwrites an existing copy.
-const SEED_ONLY_FILES = new Set(['bug-log/bug-log.json', 'scripts/excluded-runs.json', 'scripts/thresholds.json']);
+const SEED_ONLY_FILES = new Set(['bug-log/bug-log.json', 'scripts/excluded-runs.json', 'scripts/thresholds.json', 'scripts/dashboard/config.json']);
 
 function isSeedOnlyFile(relPath) {
   return SEED_ONLY_FILES.has(relPath.split(path.sep).join('/'));

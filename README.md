@@ -175,7 +175,6 @@ npm run report:flaky       # flaky-test analysis from the CI ledger → reports/
 npm run report:flaky:manage -- --json list   # non-interactive suppress/exclude commands for scripts and agents
 npm run dashboard          # live test dashboard on http://127.0.0.1:4173: local and CI runs, flaky tests, plan
 npm run dashboard:build    # read-only test dashboard → reports/dashboard.html (in CI, only when a manual run asks for it)
-npm run dashboard:multi:build  # one read-only dashboard for several repositories → reports/multi-dashboard.html
 npm run dashboard:summary  # Markdown summary of the latest CI run (the GitHub job summary in CI)
 npm run local-runs         # list the saved local runs (the last 20); -- --delete <id>... or -- --keep <n> deletes
 npm run check:references   # fails when bug-log/bug-log.json and the specs' req({ bugs }) disagree
@@ -205,7 +204,6 @@ npm run colours -- help    # colour theme CLI
 - [Flaky test analysis](docs/flaky-test-analysis.md)
 - [Sign-off report](docs/signoff-report.md)
 - [Test dashboard](docs/dashboard.md)
-- [Consolidated multi-project dashboard](docs/multi-dashboard.md)
 - [Custom ESLint rules](docs/eslint-custom-rules.md)
 - [Pre-commit check](docs/pre-commit-check.md)
 - [Git strategy](docs/git-strategy.md)

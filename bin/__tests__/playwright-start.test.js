@@ -457,6 +457,7 @@ test('isSeedOnlyFile identifies the project-owned data files and nothing else', 
   assert.equal(isSeedOnlyFile('bug-log/bug-log.json'), true);
   assert.equal(isSeedOnlyFile('scripts/excluded-runs.json'), true);
   assert.equal(isSeedOnlyFile('scripts/thresholds.json'), true);
+  assert.equal(isSeedOnlyFile('scripts/dashboard/config.json'), true);
   // normalises back-slashes on Windows-style paths
   assert.equal(isSeedOnlyFile('scripts' + path.sep + 'thresholds.json'), true);
   // unrelated files must return false
