@@ -1,6 +1,6 @@
 ---
 paths:
-  - 'playwright/e2e/ui/*.spec.js'
+  - 'playwright/e2e/ui/**/*.spec.js'
 ---
 
 # Intent

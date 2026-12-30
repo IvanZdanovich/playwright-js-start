@@ -53,7 +53,7 @@ UI_COMMAND_TAKES_NO_USER_OR_TOKEN — The spec has already logged in.
 Wrong: pass a user to a page command. The command and the session can disagree about who acts.
 Check: no UI command outside the login page takes credentials.
 
-URL_HEADERS_BODY_BUILT_IN_COMMAND_RESTOPTIONS_LAST — Each field mapping lives in one place, as in `mapBookingFields`, so examples stay camelCase.
+URL_HEADERS_BODY_BUILT_IN_COMMAND_RESTOPTIONS_LAST — Examples use the API's own field names, so the command sends the body unchanged.
 Wrong: spread `restOptions` earlier. The defaults overwrite the broken header a negative test passes.
 Check: `...restOptions` is the last property of every fetch options object.
 

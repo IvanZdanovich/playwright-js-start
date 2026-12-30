@@ -1,12 +1,12 @@
 ---
 paths:
-  - 'playwright/integration/ui/*.spec.js'
-  - 'playwright/e2e/ui/*.spec.js'
+  - 'playwright/integration/ui/**/*.spec.js'
+  - 'playwright/e2e/ui/**/*.spec.js'
 ---
 
 # Intent
 
-Produce UI specs where each `context` performs one user action on a page shared by the file, each `it` asserts what that action showed, and every value traces to a constraint or a named example.
+Produce UI specs where each `context` performs one user action on a page shared by the file, each `it` asserts what it showed, and every value has a named source.
 When entries conflict or none applies, choose the form whose failure names one action.
 
 # Reasoning Principles

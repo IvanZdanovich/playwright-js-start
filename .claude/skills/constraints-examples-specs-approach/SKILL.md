@@ -77,7 +77,7 @@ examples     playwright/integration-examples/{api,ui}/, playwright/e2e-examples/
 specs        playwright/integration/{api,ui}/, playwright/e2e/ui/                     live requirements
 
 PRICE.MIN = 1                                            constraint
-  → validBookings.allFieldsWithMinimalPrice.totalprice   example field
+  → validBookings.minimalPrice.totalprice   example field
     → When/Then titles + expect(...).toBe(PRICE.MIN)      spec
 ```
 
