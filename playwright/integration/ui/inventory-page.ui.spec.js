@@ -6,7 +6,8 @@ import { headerComp__resetAppState, headerComp__verifyCartBadge } from '../../co
 import { inventoryPage__selectSortOption, inventoryPage__verifySortingDropdown, inventoryPage__addProductToCart, inventoryPage__removeProductFromCart, inventoryPage__verifyProductImages } from '../../commands/ui/inventory-page.ui.commands';
 import { loginPage__logIn } from '../../commands/ui/login-page.ui.commands';
 import { inventoryPage__examples as examples } from '../../integration-examples/ui/inventory-page.ui.examples';
-import { DEFAULT_SORT, PRICE_FORMAT, PRODUCT_COUNT, SORT_OPTIONS } from '../../constants/ui/inventory-page.ui.constraints';
+import { PRICE_FORMAT } from '../../constants/ui/price.ui.constraints';
+import { DEFAULT_SORT, PRODUCT_COUNT, SORT_OPTIONS } from '../../constants/ui/inventory-page.ui.constraints';
 
 describe('InventoryPage: Given STANDARD user on Inventory page, no products are added to cart', () => {
   describe.configure({ mode: 'serial' });
@@ -32,8 +33,9 @@ describe('InventoryPage: Given STANDARD user on Inventory page, no products are 
     });
     it('InventoryPage.STANDARD: Then page title should be displayed', async () => {
       await expect(page.locator(inventoryPage.title)).toHaveText(l10n['inventoryPage.title']);
+      await expect(page.locator(inventoryPage.title)).toBeVisible();
     });
-    it('InventoryPage.STANDARD: Then default sorting dropdown with default value', async () => {
+    it('InventoryPage.STANDARD: Then sorting dropdown shows the default option', async () => {
       await inventoryPage__verifySortingDropdown(page, DEFAULT_SORT);
     });
     it('InventoryPage.Footer.STANDARD: Then LinkedIn icon with link should be displayed', async () => {
@@ -54,27 +56,31 @@ describe('InventoryPage: Given STANDARD user on Inventory page, no products are 
     it('InventoryPage.Footer.STANDARD: Then the Copyright notice with actual year should be displayed', async () => {
       await footerComp__verifyCopyright(page);
     });
-    it.skip('InventoryPage.Footer.STANDARD: Then Terms Of Service link should be displayed', req({ bugs: ['BUG-FOOTER-002'] }), async () => {});
-    it.skip('InventoryPage.Footer.STANDARD: Then Privacy Policy link should be displayed', req({ bugs: ['BUG-FOOTER-003'] }), async () => {});
+    it.skip('InventoryPage.Footer.STANDARD: Then Terms Of Service link should be displayed', req({ bugs: ['BUG-FOOTER-002'], note: 'Blocked: the footer names the Terms of Service in plain text, so there is no link to check.' }), async () => {});
+    it.skip('InventoryPage.Footer.STANDARD: Then Privacy Policy link should be displayed', req({ bugs: ['BUG-FOOTER-003'], note: 'Blocked: the footer names the Privacy Policy in plain text, so there is no link to check.' }), async () => {});
     it('InventoryPage.STANDARD: Then default number of product cards should be displayed', async () => {
       await expect(page.locator(inventoryPage.cards)).toHaveCount(PRODUCT_COUNT);
     });
     it('InventoryPage.Card.STANDARD: Then each product card Title should be displayed', req({ bugs: ['BUG-INVENTORY-001'] }), async () => {
+      await expect(page.locator(inventoryPage.card.title)).toHaveCount(PRODUCT_COUNT);
       for (const title of await page.locator(inventoryPage.card.title).all()) {
         await expect(title).not.toBeEmpty();
         await expect(title).toBeVisible();
       }
     });
     it('InventoryPage.Card.STANDARD: Then each product card Description should be displayed', req({ bugs: ['BUG-INVENTORY-002'] }), async () => {
+      await expect(page.locator(inventoryPage.card.description)).toHaveCount(PRODUCT_COUNT);
       for (const description of await page.locator(inventoryPage.card.description).all()) {
         await expect(description).not.toBeEmpty();
         await expect(description).toBeVisible();
       }
     });
     it('InventoryPage.Card.STANDARD: Then each product card icon should be displayed', async () => {
+      await expect(page.locator(inventoryPage.card.image)).toHaveCount(PRODUCT_COUNT);
       await inventoryPage__verifyProductImages(page);
     });
     it('InventoryPage.Card.STANDARD: Then each product card Price should be displayed in currency format', async () => {
+      await expect(page.locator(inventoryPage.card.price)).toHaveCount(PRODUCT_COUNT);
       for (const price of await page.locator(inventoryPage.card.price).all()) {
         await expect(price).toBeVisible();
         await expect(price).toHaveText(PRICE_FORMAT);
@@ -102,19 +108,15 @@ describe('InventoryPage: Given STANDARD user on Inventory page, no products are 
     it('InventoryPage.STANDARD: Then name ascending sorting option is marked as chosen', async () => {
       await inventoryPage__verifySortingDropdown(page, SORT_OPTIONS.nameAscending);
       await expect(page.locator(inventoryPage.sorting.options.nameAscending)).toHaveText(l10n['inventoryPage.sort.options.nameAscending']);
-      await expect(page.locator(inventoryPage.sorting.options.nameAscending)).toBeAttached();
     });
-    it('InventoryPage.STANDARD: Then name descending sorting option is displayed', async () => {
+    it('InventoryPage.STANDARD: Then name descending sorting option text matches the localization value', async () => {
       await expect(page.locator(inventoryPage.sorting.options.nameDescending)).toHaveText(l10n['inventoryPage.sort.options.nameDescending']);
-      await expect(page.locator(inventoryPage.sorting.options.nameDescending)).toBeAttached();
     });
-    it('InventoryPage.STANDARD: Then price ascending sorting option is displayed', async () => {
+    it('InventoryPage.STANDARD: Then price ascending sorting option text matches the localization value', async () => {
       await expect(page.locator(inventoryPage.sorting.options.priceAscending)).toHaveText(l10n['inventoryPage.sort.options.priceAscending']);
-      await expect(page.locator(inventoryPage.sorting.options.priceAscending)).toBeAttached();
     });
-    it('InventoryPage.STANDARD: Then price descending sorting option is displayed', async () => {
+    it('InventoryPage.STANDARD: Then price descending sorting option text matches the localization value', async () => {
       await expect(page.locator(inventoryPage.sorting.options.priceDescending)).toHaveText(l10n['inventoryPage.sort.options.priceDescending']);
-      await expect(page.locator(inventoryPage.sorting.options.priceDescending)).toBeAttached();
     });
   });
 
@@ -207,9 +209,10 @@ describe('InventoryPage: Given STANDARD user on Inventory page, no products are 
     });
     it('InventoryPage.STANDARD: Then Cart page title is displayed', async () => {
       await expect(page.locator(cartPage.title)).toHaveText(l10n['cartPage.title']);
+      await expect(page.locator(cartPage.title)).toBeVisible();
     });
     it('InventoryPage.Card.STANDARD: Then appropriate products are presented in the table', req({ bugs: ['BUG-INVENTORY-001'] }), async () => {
-      await cartPage__validateChosenProductTitles(page, chosenProducts, examples.buggyProductData);
+      await cartPage__validateChosenProductTitles(page, chosenProducts);
     });
     it('InventoryPage.Card.STANDARD: Then the total number of products is correct', async () => {
       await expect(page.locator(cartPage.items)).toHaveCount(examples.cartBadgeCounts.twoProducts);
@@ -225,6 +228,7 @@ describe('InventoryPage: Given STANDARD user on Inventory page, no products are 
     });
     it('InventoryPage.STANDARD: Then Inventory page title is displayed', async () => {
       await expect(page.locator(inventoryPage.title)).toHaveText(l10n['inventoryPage.title']);
+      await expect(page.locator(inventoryPage.title)).toBeVisible();
     });
     it('InventoryPage.Header.STANDARD: Then the Cart button with an appropriate number on the badge is displayed', async () => {
       await headerComp__verifyCartBadge(page, examples.cartBadgeCounts.twoProducts);
@@ -268,21 +272,15 @@ describe('InventoryPage: Given STANDARD user on Inventory page, no products are 
 
     before(async () => {
       const title = await page.locator(inventoryPage.card.title).nth(examples.productIndices.notAdded).innerText();
-      if (title !== examples.buggyProductData.wrongTitle) {
-        productForReview = { title };
-      }
+      productForReview = { title };
       await page.locator(inventoryPage.cards).nth(examples.productIndices.notAdded).locator(inventoryPage.card.title).click();
     });
     it('InventoryPage.STANDARD: Then user should be redirected to the Product page URL', async () => {
       await expect(page).toHaveURL((url) => url.href.includes(pages.item));
     });
     it('InventoryPage.STANDARD: Then Product title should be displayed', req({ bugs: ['BUG-INVENTORY-001'] }), async () => {
-      const title = await page.locator(productPage.title).innerText();
-      // eslint-disable-next-line playwright/no-conditional-in-test -- the mistitled product (BUG-INVENTORY-001) cannot be matched by title
-      if (title === examples.buggyProductData.wrongTitle) {
-        return;
-      }
       await expect(page.locator(productPage.title)).toHaveText(productForReview.title);
+      await expect(page.locator(productPage.title)).toBeVisible();
     });
   });
 
@@ -295,6 +293,7 @@ describe('InventoryPage: Given STANDARD user on Inventory page, no products are 
     });
     it('InventoryPage.STANDARD: Then Inventory page title is displayed', async () => {
       await expect(page.locator(inventoryPage.title)).toHaveText(l10n['inventoryPage.title']);
+      await expect(page.locator(inventoryPage.title)).toBeVisible();
     });
     it('InventoryPage.Header.STANDARD: Then the Cart button with an appropriate number on the badge is displayed', async () => {
       await headerComp__verifyCartBadge(page, examples.cartBadgeCounts.twoProducts);
@@ -312,10 +311,10 @@ describe('InventoryPage: Given STANDARD user on Inventory page, no products are 
       await inventoryPage__removeProductFromCart(page, examples.productIndices.firstAdded);
       await inventoryPage__removeProductFromCart(page, examples.productIndices.secondAdded);
     });
-    it('InventoryPage.Header.STANDARD: Then the Cart button badge is not existed', async () => {
+    it('InventoryPage.Header.STANDARD: Then the Cart badge is not displayed', async () => {
       await headerComp__verifyCartBadge(page, examples.cartBadgeCounts.empty);
     });
-    it('InventoryPage.Card.STANDARD: Then the all the product cards have add to cart buttons', async () => {
+    it('InventoryPage.Card.STANDARD: Then all the product cards have add to cart buttons', async () => {
       await expect(page.locator(inventoryPage.card.add)).toHaveCount(PRODUCT_COUNT);
     });
   });

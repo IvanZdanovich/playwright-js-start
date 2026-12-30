@@ -40,7 +40,7 @@ name in the CLI.
 
 **Titles and structure**
 
-- `enforce-single-describe` — a spec file holds exactly one top-level `describe` (Given), and every `it`
+- `enforce-single-describe` — a spec file holds exactly one top-level `describe` (Given), never none, and every `it`
   (Then) sits inside a `context` (When). A second scenario goes to its own spec file.
 - `enforce-block-keywords` — spec blocks use the keywords from `playwright/support/fixtures.js`: `describe` at the top,
   `context` nested, `it`, and `before` / `after` / `beforeEach` / `afterEach`. Fixes Playwright's spelling
@@ -50,7 +50,8 @@ name in the CLI.
   `playwright/no-duplicate-hooks`, which counts bare `before` and `after` as one hook and is off.
 - `verify-test-title-pattern` — top `describe` titles match `Module.Sub: Given …`; `context` titles
   match `Module.Sub.ROLE: When …`; `it` titles match `Module.Sub.ROLE: Then …`. Descriptions are 1-200 characters
-  with no trailing space. `STATE:`-prefixed nested blocks are exempt.
+  with no trailing space. `.skip` and `.only` blocks are checked too. A `${…}` counts as valid text, and a title that
+  opens with one is not checked. `STATE:`-prefixed nested blocks are exempt.
 - `verify-test-title-without-forbidden-symbols` — `describe` and `context` titles have no leading/trailing
   whitespace and none of `! @ # $ % ^ & * ( ) + = { } [ ] | \ ; " ' < > ? /`.
 - `prevent-duplicated-titles` — every `describe` and `context` title, including `.skip` and `.only`, is unique
@@ -65,7 +66,7 @@ name in the CLI.
   comment. `it.skip` and `it.fixme` placeholders and `STATE:`-prefixed nested blocks may be empty.
 - `verify-test-title-against-structure` — the dotted title prefix exists in the matching
   `eslint-plugin-custom-rules/app-structure/{modules,components,workflows}.json` file. `--fix` regenerates those files
-  from current titles with additive, PascalCase-only, sorted entries.
+  from current titles of all specs, nested folders included, with PascalCase-only, sorted entries; entries no title uses are removed.
 
 **Naming**
 
@@ -87,9 +88,10 @@ name in the CLI.
 - `bugs` — non-empty array of bug IDs or valid URLs. Bug IDs use `BUG-[A-Z0-9]+-NNN`, for example `BUG-LOGIN-001`.
 - `note` — non-empty string explaining the checks.
 - `suppressed` — a known failure masked in the flaky-test report: an object with `since` and `until` (both required),
-  both `'YYYY-MM-DD'` with `until` not before `since`, and an optional non-empty `reason`. It needs `bugs` in the same `req`.
+  both real `'YYYY-MM-DD'` dates with `until` not before `since`, and an optional non-empty `reason`. It needs `bugs` in the same `req`.
 
-Unknown keys, empty arrays, and empty notes are errors. The rule validates field shape only; the spec-writing docs and
+Unknown keys, empty arrays, and empty notes are errors. A field may come from a spread (`...common`), which is not
+checked. The rule validates field shape only; the spec-writing docs and
 skills define what belongs in each field.
 
 **Data and examples**
@@ -98,18 +100,19 @@ skills define what belongs in each field.
   data-shaped operands such as names matching `testData`, `invalid`, `valid`, `Array`, `items`, `values`, or `data`.
   Hooks are excluded. Pick one randomized value in the examples file instead of looping in the spec.
 - `find-unused-examples` — flags first-level exported instances unused by any spec or command, with import aliases
-  resolved. Single-line unused entries are fixable; multi-line entries are removed by hand. It runs on
+  resolved. `examples.name`, `examples['name']` and `const { name } = examples` all count as use; `examples[key]` counts as
+  use of every entry. Single-line unused entries are fixable; multi-line entries are removed by hand. It runs on
   `playwright/{integration,e2e}-examples/**/*.examples.js`. (In the Cypress source its gate still pointed at a
   `/test-data/` folder, so it never ran.)
 - `find-unused-selectors` — selector keys in `playwright/selectors/selectors.js` must be referenced across integration,
-  e2e, or command files. A parent selector survives if any child selector is used. Single-line and empty entries are
-  fixable.
+  e2e, or command files. A parent selector survives if any child selector is used. Use is found as in
+  `find-unused-examples`. Single-line entries are fixable; multi-line entries are removed by hand.
 
 **Guardrails**
 
-- `verify-todos-have-links` — `TODO`, `FIXME`, `ToDo`, and `FixMe` comments include a bug-tracker URL containing a
-  `/browse/PROJ-123`-style key. Matching is case-sensitive, so `it.fixme` is not a marker. In spec
-  files, prefer `req({ bugs })` over inline TODOs.
+- `verify-todos-have-links` — `TODO` comments in any letter case, and `FIXME`, `FixMe`, and `Fixme` comments, include a
+  bug-tracker URL containing a `/browse/PROJ-123`-style key. Lowercase `fixme` is not a marker, because `it.fixme` is a
+  Playwright modifier. In spec files, prefer `req({ bugs })` over inline TODOs.
 - `verify-spec-file-paths` — every file under `playwright/integration/` and `playwright/e2e/` matches its folder:
   `playwright/integration/api/**/*.api.spec.js`, `playwright/integration/ui/**/*.ui.spec.js`, or
   `playwright/e2e/ui/**/*.ui.spec.js`, so a project `testMatch` collects it. Files ending in `.spec.skip.js` are excluded, and hidden files such as `.DS_Store`

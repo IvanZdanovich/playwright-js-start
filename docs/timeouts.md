@@ -26,7 +26,7 @@ an API round trip:
 ```javascript
 import { TIMEOUTS } from '../../constants/timeouts';
 
-await expect(page.locator(cartPage.items)).toHaveCount(examples.indicesOfProducts.length, { timeout: TIMEOUTS.apiResponse });
+await expect(page.locator(cartPage.items)).toHaveCount(examples.cartItemCounts.afterAdding, { timeout: TIMEOUTS.apiResponse });
 ```
 
 For API commands, pass `restOptions: { timeout }` in the example request object. Keep the override on the one call

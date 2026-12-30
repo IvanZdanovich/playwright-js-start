@@ -1,4 +1,4 @@
-const { classify, getNodeTitle, isSpecFile } = require('./_test-blocks.js');
+const { classify, titlePattern, isSpecFile } = require('./_test-blocks.js');
 
 // Defined at module scope so the regex object is compiled once per ESLint
 // process.  The explicit lastIndex reset before each exec-loop makes it safe
@@ -18,7 +18,7 @@ module.exports = {
   create(context) {
     if (!isSpecFile(context.filename)) return {};
     function checkTitle(node) {
-      const title = getNodeTitle(node);
+      const title = titlePattern(node);
       if (title) {
         if (title.trim() !== title) {
           context.report({

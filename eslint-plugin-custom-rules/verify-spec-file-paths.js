@@ -1,5 +1,6 @@
 const path = require('path');
 const { walkCached } = require('./_scan-cache.js');
+const { projectRootOf } = require('./_test-blocks.js');
 
 /**
  * ESLint rule: verify-spec-file-paths
@@ -108,7 +109,8 @@ module.exports = {
     schema: [],
   },
   create(context) {
-    const cwd = context.cwd || context.getCwd?.() || process.cwd();
+    // The project root, not the working directory: ESLint may run from a subfolder.
+    const cwd = projectRootOf(context.filename);
     const filename = context.filename || context.getFilename?.();
     if (!filename) {
       return {};

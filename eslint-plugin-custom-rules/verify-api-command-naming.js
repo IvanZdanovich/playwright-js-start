@@ -23,7 +23,7 @@ module.exports = {
     const filename = context.filename || context.getFilename?.() || '';
 
     // Only apply this rule to API command files
-    if (!filename.includes('/commands/api/') || !filename.endsWith('.api.commands.js')) {
+    if (!/[\\/]commands[\\/]api[\\/]/.test(filename) || !filename.endsWith('.api.commands.js')) {
       return {};
     }
 

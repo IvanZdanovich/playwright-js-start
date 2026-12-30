@@ -108,14 +108,14 @@ const getRandomElement = (array) => {
   return array[getRandomIndex(array.length)];
 };
 
-const getFutureDate = (daysAhead = 1) => {
+const getFutureDate = (daysAhead = 1, format = DATE_FORMAT) => {
   const today = new Date();
-  return formatDate(addDays(today, daysAhead));
+  return formatDate(addDays(today, daysAhead), format);
 };
 
 /**
  * Returns a deep clone of `obj` with the property at `dottedPath` removed.
- * Handles dotted paths (e.g. 'bookingDates.checkin') as well as top-level keys.
+ * Handles dotted paths (e.g. 'bookingdates.checkin') as well as top-level keys.
  */
 const removeProperty = (obj, dottedPath) => {
   if (typeof obj !== 'object' || obj === null) {

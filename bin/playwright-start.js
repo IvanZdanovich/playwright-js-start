@@ -1124,6 +1124,9 @@ ${COLORS.bright}Summary:${COLORS.reset}
   ${COLORS.green}• ${added} file(s) added${COLORS.reset}
   ${COLORS.blue}• ${updated} file(s) updated${COLORS.reset}
   ${COLORS.yellow}• ${deleted} obsolete file(s) removed${COLORS.reset}
+
+${COLORS.bright}Install the updated dependencies:${COLORS.reset}
+  Run ${COLORS.cyan}npm install${COLORS.reset}: the update changes package.json but installs nothing.
 ${referencesNote}
 ${rollbackSection}
 ${COLORS.bright}Useful Links:${COLORS.reset}

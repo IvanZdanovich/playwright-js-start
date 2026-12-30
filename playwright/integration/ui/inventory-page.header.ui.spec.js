@@ -1,6 +1,6 @@
 import { describe, context, it, before, after, expect, req, l10n, pages, external, userRoles, getUserDataByRole } from '../../support';
 import { loginPage, inventoryPage, cartPage, headerComp } from '../../selectors/selectors';
-import { headerComp__logOut, headerComp__openSidebar, headerComp__verifyCartBadge } from '../../commands/ui/header-comp.ui.commands';
+import { headerComp__logOut, headerComp__openSidebar, headerComp__resetAppState, headerComp__verifyCartBadge } from '../../commands/ui/header-comp.ui.commands';
 import { inventoryPage__addProductToCart } from '../../commands/ui/inventory-page.ui.commands';
 import { loginPage__logIn } from '../../commands/ui/login-page.ui.commands';
 import { inventoryPageHeader__examples as examples } from '../../integration-examples/ui/inventory-page.header.ui.examples';
@@ -15,6 +15,7 @@ describe('InventoryPage: Given STANDARD user on Inventory page, Header component
     standardUser = getUserDataByRole(userRoles.STANDARD);
     await page.goto('/');
     await loginPage__logIn(page, standardUser);
+    await headerComp__resetAppState(page);
   });
   after(async () => {
     await page.close();
@@ -83,9 +84,9 @@ describe('InventoryPage: Given STANDARD user on Inventory page, Header component
     });
   });
 
-  context('InventoryPage.Header.STANDARD: When user adds products to cart', () => {
+  context('InventoryPage.Header.STANDARD: When user adds a product to cart', () => {
     before(async () => {
-      await inventoryPage__addProductToCart(page, examples.addedProductIndex);
+      await inventoryPage__addProductToCart(page, examples.productIndices.added);
     });
     it('InventoryPage.Header.STANDARD: Then Cart badge displays count of added products', async () => {
       await headerComp__verifyCartBadge(page, examples.cartBadgeCounts.oneProduct);
@@ -104,8 +105,8 @@ describe('InventoryPage: Given STANDARD user on Inventory page, Header component
     it('InventoryPage.Header.STANDARD: Then Sidebar is not displayed', async () => {
       await expect(page.locator(headerComp.sidebar.container)).toBeHidden();
     });
-    it('InventoryPage.Header.STANDARD: Then Remove buttons remain unchanged', req({ bugs: ['BUG-HEADER-001'] }), async () => {
-      await expect(page.locator(inventoryPage.cards).nth(examples.addedProductIndex).locator(inventoryPage.card.remove)).toBeVisible();
+    it('InventoryPage.Header.STANDARD: Then Remove button of the added product is still displayed', req({ bugs: ['BUG-HEADER-001'] }), async () => {
+      await expect(page.locator(inventoryPage.cards).nth(examples.productIndices.added).locator(inventoryPage.card.remove)).toBeVisible();
     });
   });
 
@@ -118,6 +119,7 @@ describe('InventoryPage: Given STANDARD user on Inventory page, Header component
     });
     it('InventoryPage.Header.STANDARD: Then Cart page title is displayed', async () => {
       await expect(page.locator(cartPage.title)).toHaveText(l10n['cartPage.title']);
+      await expect(page.locator(cartPage.title)).toBeVisible();
     });
     it('InventoryPage.Header.STANDARD: Then Cart button is displayed', async () => {
       await expect(page.locator(headerComp.openCart)).toBeVisible();
@@ -140,6 +142,7 @@ describe('InventoryPage: Given STANDARD user on Inventory page, Header component
     });
     it('InventoryPage.Header.STANDARD: Then Inventory page title is displayed', async () => {
       await expect(page.locator(inventoryPage.title)).toHaveText(l10n['inventoryPage.title']);
+      await expect(page.locator(inventoryPage.title)).toBeVisible();
     });
     it('InventoryPage.Header.STANDARD: Then Cart button is displayed', async () => {
       await expect(page.locator(headerComp.openCart)).toBeVisible();
@@ -161,6 +164,7 @@ describe('InventoryPage: Given STANDARD user on Inventory page, Header component
     });
     it('InventoryPage.Header.STANDARD: Then Login page title is displayed', async () => {
       await expect(page.locator(loginPage.title)).toHaveText(l10n['loginPage.title']);
+      await expect(page.locator(loginPage.title)).toBeVisible();
     });
   });
 });

@@ -1,11 +1,4 @@
-const { classify, isSpecFile } = require('./_test-blocks.js');
-function getNodeTitle(node) {
-  const arg = node.arguments[0];
-  if (!arg) return null;
-  if (arg.type === 'Literal' && typeof arg.value === 'string') return arg.value;
-  if (arg.type === 'TemplateLiteral' && arg.expressions.length === 0) return arg.quasis[0].value.cooked;
-  return null;
-}
+const { classify, getNodeTitle, isSpecFile } = require('./_test-blocks.js');
 
 function getNodeQuoteChar(node) {
   const arg = node.arguments[0];
@@ -32,9 +25,9 @@ const COMMON_REPLACEMENTS = [
   [/\(/g, ''],
   [/\)/g, ''],
   [/\{/g, ''],
-  [/\\}/g, ''],
+  [/}/g, ''],
   [/\[/g, ''],
-  [/\\]/g, ''],
+  [/]/g, ''],
   [/%/g, ' percent'],
   [/&/g, ' and '],
   [/ > /g, ' more than '],
@@ -150,8 +143,8 @@ module.exports = {
   create(context) {
     if (!isSpecFile(context.filename)) return {};
     const filename = context.filename;
-    const isApiTest = filename.includes('/integration/api/');
-    const isUiTest = filename.includes('/integration/ui/') || filename.includes('/e2e/ui/');
+    const isApiTest = /[\\/]integration[\\/]api[\\/]/.test(filename);
+    const isUiTest = /[\\/](integration|e2e)[\\/]ui[\\/]/.test(filename);
 
     // Select the pre-built rule set — no regex allocation at lint time.
     let replacementRules;

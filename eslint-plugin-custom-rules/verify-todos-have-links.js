@@ -1,6 +1,6 @@
 // Compiled once at module scope — reused across every file linted.
-// Case-sensitive: lowercase `fixme` is Playwright's test.fixme API, not a work marker.
-const keywordsPattern = /\b(?:TODO|ToDo|FIXME|FixMe)\b/;
+// Any letter case of the first word counts; lowercase `fixme` is Playwright's it.fixme, not a work marker.
+const keywordsPattern = /\b(?:[Tt][Oo][Dd][Oo]|FIXME|FixMe|Fixme)\b/;
 const bugTrackingLinkPattern = /https?:\/\/[\w.-]+\/browse\/[A-Z0-9]+-\d+/;
 
 module.exports = {

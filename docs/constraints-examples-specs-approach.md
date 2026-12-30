@@ -28,7 +28,7 @@ Imagine that the minimum booking price is written directly into a test:
 
 ```javascript
 // Avoid: nothing explains what 1 means or where it comes from
-const response = await restfulBooker__createBooking__POST(apiRequest, { body: { firstname: 'Ann', lastname: 'Lee', totalPrice: 1 } });
+const response = await restfulBooker__createBooking__POST(apiRequest, { body: { firstname: 'Ann', lastname: 'Lee', totalprice: 1 } });
 expect(response.body.booking.totalprice).toBe(1);
 ```
 
@@ -112,10 +112,10 @@ const validBookings = {
     bookingId: undefined,
     firstname: `${namePrefix}${utils.generateRandomString(4)}`,
     lastname: `${namePrefix}${utils.generateRandomString(6)}`,
-    totalPrice: PRICE.MIN,
-    depositPaid: true,
-    bookingDates: { checkin: utils.getFutureDate(3), checkout: utils.getFutureDate(5) },
-    additionalNeeds: 'None',
+    totalprice: PRICE.MIN,
+    depositpaid: true,
+    bookingdates: { checkin: utils.getFutureDate(3), checkout: utils.getFutureDate(5) },
+    additionalneeds: 'None',
   },
 };
 
@@ -134,7 +134,7 @@ The key `minimalPrice` tells you which case is tested, and its value holds the d
 | `utils`                           | Helpers for random names, numbers, and dates, from `playwright/support/utils.js`. |
 | `namePrefix` and the random names | Keep this run's bookings apart from others, so cleanup can find them.             |
 | `bookingId: undefined`            | A placeholder. The API creates the ID, and the spec stores it after the request.  |
-| `totalPrice: PRICE.MIN`           | The value being followed. It reads the constraint, not a typed `1`.               |
+| `totalprice: PRICE.MIN`           | The value being followed. It reads the constraint, not a typed `1`.               |
 | `utils.getFutureDate(3)`          | The date three days from today, so the booking dates stay in the future.          |
 | `createRequests.minimalPrice`     | The full argument object that the command expects, with the booking as `body`.    |
 
@@ -142,7 +142,7 @@ The key `minimalPrice` tells you which case is tested, and its value holds the d
 
 ```javascript
 // playwright/integration/api/restful-booker.booking.api.spec.js
-import { describe, context, it, expect } from '../../support';
+import { describe, context, it, before, expect } from '../../support';
 import { restfulBooker__createBooking__POST } from '../../commands/api/restful-booker.api.commands';
 import { booking__examples as examples } from '../../integration-examples/api/restful-booker.booking.api.examples';
 import { HTTP_STATUS } from '../../constants/api/common.api.constraints';
@@ -152,8 +152,12 @@ describe('RestfulBooker.Booking: Given no preconditions', () => {
   describe.configure({ mode: 'serial' });
 
   context('RestfulBooker.Booking.Create.POST: When booking with minimal price is provided', () => {
-    it('RestfulBooker.Booking.Create.POST: Then return 200 status code and booking is created with minimal price', async ({ apiRequest }) => {
-      const response = await restfulBooker__createBooking__POST(apiRequest, examples.createRequests.minimalPrice);
+    let response;
+
+    before(async ({ apiRequest }) => {
+      response = await restfulBooker__createBooking__POST(apiRequest, examples.createRequests.minimalPrice);
+    });
+    it('RestfulBooker.Booking.Create.POST: Then return 200 status code and booking is created with minimal price', () => {
       expect(response.status).toBe(HTTP_STATUS.OK);
       expect(response.body.booking.totalprice).toBe(PRICE.MIN);
     });
@@ -161,23 +165,23 @@ describe('RestfulBooker.Booking: Given no preconditions', () => {
 });
 ```
 
-The spec adds no test data of its own. It sends the named request and compares the response with the constraint. This
+The spec adds no test data of its own. It sends the named request in `before`, and each `it` only compares the response with the constraint. This
 is what each part does:
 
-| Part                                     | Purpose                                                                                                       |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `RestfulBooker.Booking.Create.POST`      | The title prefix: the application, area, action, and HTTP method. Lint checks its format.                     |
-| "minimal price" in the titles            | States what the value means. The number stays in the constraint.                                              |
-| `describe.configure({ mode: 'serial' })` | Runs the tests of this file in order in one worker, so later blocks can use the bookings earlier ones made.   |
-| `apiRequest`                             | A Playwright fixture from `playwright/support/fixtures.js`: the HTTP client for the API under test.           |
-| `restfulBooker__createBooking__POST`     | A project command from `playwright/commands/api/restful-booker.api.commands.js` that sends the request.       |
-| `totalprice` in the assertion            | The name in the API response. The command converts `totalPrice` from the example to `totalprice` for the API. |
+| Part                                     | Purpose                                                                                                     |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `RestfulBooker.Booking.Create.POST`      | The title prefix: the application, area, action, and HTTP method. Lint checks its format.                   |
+| "minimal price" in the titles            | States what the value means. The number stays in the constraint.                                            |
+| `describe.configure({ mode: 'serial' })` | Runs the tests of this file in order in one worker, so later blocks can use the bookings earlier ones made. |
+| `apiRequest`                             | A Playwright fixture from `playwright/support/fixtures.js`: the HTTP client for the API under test.         |
+| `restfulBooker__createBooking__POST`     | A project command from `playwright/commands/api/restful-booker.api.commands.js` that sends the request.     |
+| `totalprice` in the assertion            | The field name the API uses. The example uses the same name, so the command sends it unchanged.             |
 
 ### The complete chain
 
 ```text
 PRICE.MIN = 1                                ← constraint
-  → validBookings.minimalPrice.totalPrice    ← example
+  → validBookings.minimalPrice.totalprice    ← example
     → createRequests.minimalPrice.body       ← request sent by the spec
       → expect(…).toBe(PRICE.MIN)            ← assertion in the spec
 ```

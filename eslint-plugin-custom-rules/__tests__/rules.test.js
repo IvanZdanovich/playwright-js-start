@@ -5,9 +5,11 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const assert = require('node:assert/strict');
 const { describe, it, before, after } = require('node:test');
-const { RuleTester } = require('eslint');
+const { Linter, RuleTester } = require('eslint');
 const plugin = require('../index.js');
+const { useStagedSnapshot } = require('../_scan-cache.js');
 
 RuleTester.describe = describe;
 RuleTester.it = it;
@@ -25,9 +27,17 @@ const run = (name, cases) => tester.run(name, plugin.rules[name], { valid: cases
 const spec = (body) => `describe('CartPage: Given a cart', () => {\n${body}\n});`;
 
 run('verify-test-title-pattern', {
-  valid: [{ code: spec("  context('CartPage.STANDARD: When user opens it', () => {\n    it('CartPage.STANDARD: Then title is shown', async () => {});\n  });") }],
+  valid: [
+    { code: spec("  context('CartPage.STANDARD: When user opens it', () => {\n    it('CartPage.STANDARD: Then title is shown', async () => {});\n  });") },
+    { code: spec('  it(`CartPage.STANDARD: Then ${name} is displayed`, async () => {});') },
+    // The start of the title is unknown until run time, so the pattern cannot be checked.
+    { code: spec('  it(`${page}: anything`, async () => {});') },
+  ],
   invalid: [
     { code: "context('cart page', () => {});", errors: 1 },
+    { code: spec('  it(`wrong title ${name}`, async () => {});'), errors: 1 },
+    { code: spec("  it.skip('wrong title', async () => {});"), errors: 1 },
+    { code: spec("  it.only('wrong title', async () => {});"), errors: 1 },
     { code: spec("  context('CartPage.STANDARD: Then wrong keyword', () => {});"), errors: 1 },
     { code: spec("  it('CartPage.STANDARD: When wrong keyword', async () => {});"), errors: 1 },
   ],
@@ -38,6 +48,7 @@ run('verify-test-title-without-forbidden-symbols', {
   invalid: [
     { code: "describe('CartPage: Given a cart!', () => {});", errors: 1 },
     { code: "context(' CartPage: Given a cart', () => {});", errors: 1 },
+    { code: 'describe(`CartPage: Given ${name}!`, () => {});', errors: 1 },
   ],
 });
 
@@ -74,7 +85,16 @@ run('enforce-spec-blank-lines', {
 
 run('standardize-test-titles', {
   valid: [{ code: "it('CartPage.STANDARD: Then button is displayed', async () => { a(); });", filename: UI_SPEC }],
-  invalid: [{ code: "it('CartPage.STANDARD: Then btn is shown', async () => { a(); });", output: "it('CartPage.STANDARD: Then button is displayed', async () => { a(); });", filename: UI_SPEC, errors: 1 }],
+  invalid: [
+    { code: "it('CartPage.STANDARD: Then btn is shown', async () => { a(); });", output: "it('CartPage.STANDARD: Then button is displayed', async () => { a(); });", filename: UI_SPEC, errors: 1 },
+    { code: "it('CartPage.STANDARD: Then a [b] {c} is enabled', async () => { a(); });", output: "it('CartPage.STANDARD: Then a b c is enabled', async () => { a(); });", errors: 1 },
+    {
+      code: "it('CartPage.STANDARD: Then title is shown', async () => { a(); });",
+      output: "it('CartPage.STANDARD: Then title is displayed', async () => { a(); });",
+      filename: String.raw`C:\app\playwright\integration\ui\cart-page.ui.spec.js`,
+      errors: 1,
+    },
+  ],
 });
 
 run('prevent-examples-loops', {
@@ -86,6 +106,9 @@ run('verify-req-config', {
   valid: [
     { code: "it('A.B.R: Then x', req({ p: 'P1', bugs: ['BUG-CART-001'] }), async () => { a(); });" },
     { code: "it('A.B.R: Then x', req({ bugs: ['BUG-CART-001'], suppressed: { since: '2026-12-07', until: '2027-01-06', reason: 'known' } }), async () => { a(); });" },
+    // A spread may hold any field, so nothing is reported as missing next to it.
+    { code: "it('A.B.R: Then x', req({ ...known, p: 'P1' }), async () => { a(); });" },
+    { code: "it('A.B.R: Then x', req({ ...known, suppressed: { ...dates } }), async () => { a(); });" },
   ],
   invalid: [
     { code: "it('A.B.R: Then x', req({ suppressed: { since: '2026-12-07', until: '2027-01-06' } }), async () => { a(); });", errors: 1 },
@@ -94,6 +117,9 @@ run('verify-req-config', {
     { code: "it('A.B.R: Then x', req({ bugs: ['BUG-CART-001'], suppressed: { since: '2026-12-07', until: '2026-12-01' } }), async () => { a(); });", errors: 1 },
     { code: "it('A.B.R: Then x', req({ bugs: ['BUG-CART-001'], suppressed: { since: '7 Dec', owner: 'me' } }), async () => { a(); });", errors: 3 },
     { code: "it('A.B.R: Then x', req({ p: 'P4' }), async () => { a(); });", errors: 1 },
+    { code: "it('A.B.R: Then x', req({ ...known, p: 'P4' }), async () => { a(); });", errors: 1 },
+    { code: "it('A.B.R: Then x', req({ refs: [,] }), async () => { a(); });", errors: 1 },
+    { code: "it('A.B.R: Then x', req({ bugs: ['BUG-CART-001'], suppressed: { since: '2026-02-01', until: '2026-02-31' } }), async () => { a(); });", errors: [{ message: /req\.suppressed\.until must be a date/ }] },
     { code: "it('A.B.R: Then x', req({ owner: 'me' }), async () => { a(); });", errors: 1 },
     { code: "it('A.B.R: Then x', req({ bugs: ['bug-1'] }), async () => { a(); });", errors: 1 },
     { code: "it('A.B.R: Then x', { req: { p: 'P1' } }, async () => { a(); });", errors: 1 },
@@ -104,6 +130,7 @@ run('verify-api-command-naming', {
   valid: [{ code: 'export async function booking__create__POST(request, example) {}\nconst helper = () => {};', filename: at('playwright/commands/api/booking.api.commands.js') }],
   invalid: [
     { code: 'export async function createBooking(request, example) {}', filename: at('playwright/commands/api/booking.api.commands.js'), errors: 1 },
+    { code: 'export async function createBooking(request, example) {}', filename: String.raw`C:\app\playwright\commands\api\booking.api.commands.js`, errors: 1 },
     { code: 'export async function booking__create__SEND(request, example) {}', filename: at('playwright/commands/api/booking.api.commands.js'), errors: 1 },
   ],
 });
@@ -112,13 +139,19 @@ run('verify-ui-command-naming', {
   valid: [{ code: 'export async function loginPage__logIn(page, user) {}', filename: at('playwright/commands/ui/login-page.ui.commands.js') }],
   invalid: [
     { code: 'export async function logIn(page, user) {}', filename: at('playwright/commands/ui/login-page.ui.commands.js'), errors: 1 },
+    { code: 'export async function logIn(page, user) {}', filename: String.raw`C:\app\playwright\commands\ui\login-page.ui.commands.js`, errors: 1 },
     { code: 'export const loginPage__log__In = async (page) => {};', filename: at('playwright/commands/ui/login-page.ui.commands.js'), errors: 1 },
   ],
 });
 
 run('verify-todos-have-links', {
-  valid: [{ code: '// TODO: fix - https://company.atlassian.net/browse/PROJ-123\nit.fixme();' }],
-  invalid: [{ code: '// TODO: fix later', errors: 1 }],
+  // Lowercase `fixme` in a comment names Playwright's it.fixme, not a task.
+  valid: [{ code: '// TODO: fix - https://company.atlassian.net/browse/PROJ-123\nit.fixme();' }, { code: '// it.fixme marks the check as unfinished' }],
+  invalid: [
+    { code: '// TODO: fix later', errors: 1 },
+    { code: '// Todo: fix later', errors: 1 },
+    { code: '// Fixme: later', errors: 1 },
+  ],
 });
 
 // These rules scan the project under the working directory. They run in a fixture project with its own specs and
@@ -165,6 +198,13 @@ describe('rules that scan the project', () => {
         filename: inFixture('playwright/integration-examples/ui/cart-page.ui.examples.js'),
         errors: 1,
       },
+      // A multi-line value is reported without a fix: removing its first line would leave a file that does not parse.
+      {
+        code: 'export const cartPage__examples = {\n  neverReferencedAnywhere: [\n    1,\n  ],\n};',
+        output: null,
+        filename: inFixture('playwright/integration-examples/ui/cart-page.ui.examples.js'),
+        errors: 1,
+      },
     ],
   });
 
@@ -177,12 +217,81 @@ describe('rules that scan the project', () => {
         filename: inFixture('playwright/selectors/selectors.js'),
         errors: 1,
       },
+      {
+        code: 'export const cartPage = {\n  neverReferencedAnywhere: (index) => {\n    return index;\n  },\n};',
+        output: null,
+        filename: inFixture('playwright/selectors/selectors.js'),
+        errors: 1,
+      },
     ],
   });
 
   run('verify-test-title-against-structure', {
     valid: [{ code: BOOKING_SPEC, filename: inFixture('playwright/integration/api/restful-booker.booking.api.spec.js') }],
     invalid: [{ code: spec(''), filename: inFixture('playwright/integration/ui/cart-page.ui.spec.js'), errors: 1 }],
+  });
+
+  // Linting from a subfolder used to find no specs, report every selector as unused, and delete them with --fix.
+  it('finds the project files from any working directory', () => {
+    const lint = (rule, file, code) => lintMessages(rule, inFixture(file), code);
+    process.chdir(inFixture('playwright/integration'));
+    try {
+      assert.deepEqual(lint('find-unused-selectors', 'playwright/selectors/selectors.js', "export const cartPage = {\n  title: '.x',\n};"), []);
+      assert.deepEqual(lint('find-unused-examples', 'playwright/integration-examples/ui/cart-page.ui.examples.js', 'export const cartPage__examples = {\n  indicesOfProducts: [],\n};'), []);
+      assert.deepEqual(lint('verify-test-title-against-structure', 'playwright/integration/api/restful-booker.booking.api.spec.js', BOOKING_SPEC), []);
+      assert.equal(lint('verify-spec-file-paths', 'playwright/integration/ui/x.api.spec.js', '').length, 1);
+    } finally {
+      process.chdir(fixtureRoot);
+    }
+  });
+});
+
+/** Messages of one rule for `code`, linted as `filename`. */
+function lintMessages(rule, filename, code) {
+  const config = { files: ['**/*.js'], plugins: { custom: plugin }, rules: { [`custom/${rule}`]: 'error' } };
+  return new Linter({ cwd: path.parse(ROOT).root }).verify(code, [config], { filename }).map(({ message }) => message);
+}
+
+/** The same while the cross-file rules read `files` (relative path to content) instead of the disk. */
+function lintWithFiles(rule, filename, code, files) {
+  const contents = new Map(Object.entries(files).map(([file, content]) => [at(file), content]));
+  useStagedSnapshot({ files: new Set(contents.keys()), contentOf: (file) => contents.get(file) ?? null });
+  try {
+    return lintMessages(rule, filename, code);
+  } finally {
+    useStagedSnapshot(null);
+  }
+}
+
+describe('cross-file rules', () => {
+  const COMPONENTS = 'eslint-plugin-custom-rules/app-structure/components.json';
+  const newSpec = "describe('NewPage: Given a', () => {\n  context('NewPage.STANDARD: When b', () => {});\n});";
+  const lintStructure = (file) => lintWithFiles('verify-test-title-against-structure', at(file), newSpec, { [COMPONENTS]: '{}', [file]: newSpec }).join();
+
+  it('reports a title missing from the structure file', () => {
+    assert.match(lintStructure('playwright/integration/ui/new.ui.spec.js'), /Missing paths to add: NewPage/);
+  });
+  it('reports it for a spec in a nested folder', () => {
+    assert.match(lintStructure('playwright/integration/ui/nested/new.ui.spec.js'), /Missing paths to add: NewPage/);
+  });
+
+  const selectors = "export const newPage = {\n  title: '.t',\n  rows: '.r',\n};";
+  const lintSelectors = (usage) => lintWithFiles('find-unused-selectors', at('playwright/selectors/selectors.js'), selectors, { 'playwright/commands/ui/new.ui.commands.js': usage });
+  const examples = 'export const newPage__examples = {\n  title: 1,\n  rows: 2,\n};';
+  const lintExamples = (usage) => lintWithFiles('find-unused-examples', at('playwright/integration-examples/ui/new.ui.examples.js'), examples, { 'playwright/integration/ui/new.ui.spec.js': usage });
+
+  it('counts every way to read a selector as usage', () => {
+    for (const usage of ['newPage.title; newPage.rows;', 'const { title, rows: r } = newPage;', "newPage['title']; newPage?.rows;", 'const { title, ...rest } = newPage;', 'newPage[key];']) {
+      assert.deepEqual(lintSelectors(usage), [], usage);
+    }
+    assert.deepEqual(lintSelectors('const { title } = newPage;'), ['Unused selector: newPage.rows']);
+  });
+  it('counts every way to read an example as usage', () => {
+    const imported = "import { newPage__examples as examples } from 'new-page.ui.examples';\n";
+    for (const usage of ['const { title, rows = 1 } = examples;', "examples['title']; examples.rows;", 'examples[key];']) {
+      assert.deepEqual(lintExamples(imported + usage), [], usage);
+    }
+    assert.deepEqual(lintExamples(`${imported}const { title } = examples;`), ['Unused example instance: newPage__examples.rows']);
   });
 });
 

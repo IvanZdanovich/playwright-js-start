@@ -34,23 +34,15 @@ export async function inventoryPage__verifyProductImages(page) {
   }
 }
 
-/**
- * Adds the products at `indices` to the cart and returns what each card showed: `{ title, description, price }`.
- * The known mistitled product (BUG-INVENTORY-001) is recorded under its correct title with no description.
- */
-export async function inventoryPage__collectAndAddProductsToCart(page, indices, buggyProductData) {
+/** Adds the products at `indices` to the cart and returns what each card showed: `[{ title, description, price }]`. */
+export async function inventoryPage__collectAndAddProductsToCart(page, indices) {
   const chosenProducts = [];
   for (const index of indices) {
     const card = page.locator(inventoryPage.cards).nth(index);
     const title = await card.locator(inventoryPage.card.title).innerText();
     const description = await card.locator(inventoryPage.card.description).innerText();
     const priceText = await card.locator(inventoryPage.card.price).innerText();
-    const isBuggy = title === buggyProductData.wrongTitle;
-    chosenProducts.push({
-      title: isBuggy ? buggyProductData.correctTitle : title,
-      description: isBuggy ? undefined : description,
-      price: parseFloat(priceText.replace('$', '')),
-    });
+    chosenProducts.push({ title, description, price: parseFloat(priceText.replace('$', '')) });
     await card.locator(inventoryPage.card.add).click();
   }
   return chosenProducts;

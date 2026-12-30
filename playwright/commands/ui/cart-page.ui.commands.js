@@ -1,25 +1,24 @@
 import { expect } from '@playwright/test';
 import { cartPage } from '../../selectors/selectors';
 
-export async function cartPage__validateProductDetails(page, chosenProducts, buggyProductData) {
+/** Asserts the title, description and price of every chosen product, on the Cart page and on the Checkout Overview page. */
+export async function cartPage__validateProductDetails(page, chosenProducts) {
   for (const product of chosenProducts) {
-    if (product.title === buggyProductData.correctTitle) continue;
     const item = page.locator(cartPage.items).filter({ has: page.locator(cartPage.item.title, { hasText: product.title }) });
     await expect(item.locator(cartPage.item.title)).toHaveText(product.title);
+    await expect(item.locator(cartPage.item.title)).toBeVisible();
     await expect(item.locator(cartPage.item.description)).toHaveText(product.description);
+    await expect(item.locator(cartPage.item.description)).toBeVisible();
     await expect(item.locator(cartPage.item.price)).toHaveText(`$${product.price}`);
-    await expect(item).toBeVisible();
+    await expect(item.locator(cartPage.item.price)).toBeVisible();
   }
 }
 
-/** Asserts every cart item title is one of the chosen products. Skips the known mistitled product (BUG-INVENTORY-001). */
-export async function cartPage__validateChosenProductTitles(page, chosenProducts, buggyProductData) {
-  for (const title of await page.locator(cartPage.item.title).allInnerTexts()) {
-    if (title === buggyProductData.wrongTitle) continue;
-    expect(
-      chosenProducts.some((product) => product?.title === title),
-      `Product "${title}" should be in chosen products`,
-    ).toBe(true);
+/** Asserts that the cart lists exactly the chosen products, by title and in any order. */
+export async function cartPage__validateChosenProductTitles(page, chosenProducts) {
+  await expect(page.locator(cartPage.item.title)).toHaveCount(chosenProducts.length);
+  for (const { title } of chosenProducts) {
+    await expect(page.locator(cartPage.item.title).and(page.getByText(title, { exact: true }))).toBeVisible();
   }
 }
 

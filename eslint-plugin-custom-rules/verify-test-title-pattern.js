@@ -1,4 +1,4 @@
-const { classify, getNodeTitle, isSpecFile } = require('./_test-blocks.js');
+const { classify, titlePattern, isSpecFile } = require('./_test-blocks.js');
 
 const PATTERNS = {
   describe: /^([A-Z][a-zA-Z]+\.){0,5}([A-Z][a-zA-Z]+): Given .{1,200}(?<!\s)$/,
@@ -23,7 +23,7 @@ module.exports = {
         const block = classify(node, context.sourceCode);
         const pattern = block && PATTERNS[block.level];
         if (!pattern) return;
-        const title = getNodeTitle(node);
+        const title = titlePattern(node);
         if (!title) return;
         if (block.level === 'context' && title.startsWith('STATE:')) return;
         if (!pattern.test(title)) {
