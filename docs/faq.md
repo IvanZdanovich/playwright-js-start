@@ -461,11 +461,11 @@ suite still covers the whole range.
 
 ```javascript
 // playwright/integration-examples/ui/cart-page.ui.examples.js
-const _indicesOfProducts = utils.generateArrayOfRandomIndices(utils.getRandomNumber(1, PRODUCT_COUNT), PRODUCT_COUNT - 1);
+const _addedProducts = utils.generateArrayOfRandomIndices(utils.getRandomNumber(2, PRODUCT_COUNT + 1), PRODUCT_COUNT - 1);
 
 export const cartPage__examples = {
-  indicesOfProducts: _indicesOfProducts,
-  removedProductIndex: utils.getRandomNumber(0, _indicesOfProducts.length),
+  productIndices: { added: _addedProducts },
+  cartRowIndices: { removed: utils.getRandomNumber(0, _addedProducts.length) },
 };
 ```
 

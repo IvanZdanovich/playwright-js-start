@@ -68,6 +68,7 @@ export const checkoutPage = {
 };
 
 export const checkoutOverviewPage = {
+  title: '[data-test="title"]',
   itemsTotal: '[data-test="subtotal-label"]',
   tax: '[data-test="tax-label"]',
   priceTotal: '[data-test="total-label"]',

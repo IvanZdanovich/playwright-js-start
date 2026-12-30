@@ -28,13 +28,14 @@ describe('CartPage: Given STANDARD user on Cart page and no products are added t
 
   context('CartPage.STANDARD: When user visits the page', () => {
     before(async () => {
-      await page.locator(headerComp.openCart).click();
+      await page.goto(pages.cart);
     });
     it('CartPage.STANDARD: Then Cart page URL should be displayed', async () => {
       await expect(page).toHaveURL(pages.cart);
     });
     it('CartPage.STANDARD: Then Cart page title should be displayed', async () => {
       await expect(page.locator(cartPage.title)).toHaveText(l10n['cartPage.title']);
+      await expect(page.locator(cartPage.title)).toBeVisible();
     });
     it('CartPage.STANDARD: Then no items should be displayed', async () => {
       await expect(page.locator(cartPage.items)).toHaveCount(0);
@@ -67,8 +68,8 @@ describe('CartPage: Given STANDARD user on Cart page and no products are added t
     it('CartPage.Footer.STANDARD: Then the Copyright notice with actual year should be displayed', async () => {
       await footerComp__verifyCopyright(page);
     });
-    it.skip('CartPage.Footer.STANDARD: Then Terms Of Service link should be displayed', req({ bugs: ['BUG-FOOTER-002'] }), async () => {});
-    it.skip('CartPage.Footer.STANDARD: Then Privacy Policy link should be displayed', req({ bugs: ['BUG-FOOTER-003'] }), async () => {});
+    it.skip('CartPage.Footer.STANDARD: Then Terms Of Service link should be displayed', req({ bugs: ['BUG-FOOTER-002'], note: 'Blocked: the footer names the Terms of Service in plain text, so there is no link to check.' }), async () => {});
+    it.skip('CartPage.Footer.STANDARD: Then Privacy Policy link should be displayed', req({ bugs: ['BUG-FOOTER-003'], note: 'Blocked: the footer names the Privacy Policy in plain text, so there is no link to check.' }), async () => {});
     it('CartPage.STANDARD: Then Quantity table header should be displayed', async () => {
       await expect(page.locator(cartPage.quantityLabel)).toHaveText(l10n['cartPage.quantity']);
       await expect(page.locator(cartPage.quantityLabel)).toBeVisible();
@@ -88,12 +89,13 @@ describe('CartPage: Given STANDARD user on Cart page and no products are added t
     });
     it('CartPage.STANDARD: Then Inventory page title is displayed', async () => {
       await expect(page.locator(inventoryPage.title)).toHaveText(l10n['inventoryPage.title']);
+      await expect(page.locator(inventoryPage.title)).toBeVisible();
     });
   });
 
   context('CartPage.STANDARD: When user adds random products and clicks Cart button', () => {
     before(async () => {
-      chosenProducts = await inventoryPage__collectAndAddProductsToCart(page, examples.indicesOfProducts, examples.buggyProductData);
+      chosenProducts = await inventoryPage__collectAndAddProductsToCart(page, examples.productIndices.added);
       await page.locator(headerComp.openCart).click();
     });
     it('CartPage.STANDARD: Then user should be redirected to the Cart page URL', async () => {
@@ -101,12 +103,13 @@ describe('CartPage: Given STANDARD user on Cart page and no products are added t
     });
     it('CartPage.STANDARD: Then Cart page title is displayed', async () => {
       await expect(page.locator(cartPage.title)).toHaveText(l10n['cartPage.title']);
+      await expect(page.locator(cartPage.title)).toBeVisible();
     });
     it('CartPage.STANDARD: Then number of items should correspond to the number of chosen products', async () => {
-      await expect(page.locator(cartPage.items)).toHaveCount(examples.indicesOfProducts.length);
+      await expect(page.locator(cartPage.items)).toHaveCount(examples.cartItemCounts.afterAdding);
     });
     it('CartPage.STANDARD: Then the Cart button with an appropriate number on the badge is displayed', async () => {
-      await headerComp__verifyCartBadge(page, examples.indicesOfProducts.length);
+      await headerComp__verifyCartBadge(page, examples.cartItemCounts.afterAdding);
     });
     it('CartPage.STANDARD: Then Checkout button is displayed', async () => {
       await expect(page.locator(cartPage.checkout)).toHaveText(l10n['cartPage.checkout']);
@@ -127,31 +130,31 @@ describe('CartPage: Given STANDARD user on Cart page and no products are added t
       await expect(page.locator(cartPage.descriptionLabel)).toBeVisible();
     });
     it('CartPage.STANDARD: Then on each item delete button should be displayed', async () => {
-      await expect(page.locator(cartPage.item.remove)).toHaveText(Array(examples.indicesOfProducts.length).fill(l10n['cartPage.remove']));
+      await expect(page.locator(cartPage.item.remove)).toHaveText(Array(examples.cartItemCounts.afterAdding).fill(l10n['cartPage.remove']));
       for (const removeButton of await page.locator(cartPage.item.remove).all()) {
         await expect(removeButton).toBeVisible();
         await expect(removeButton).toBeEnabled();
       }
     });
     it('CartPage.STANDARD: Then on each item should have appropriate title, description and price', async () => {
-      await cartPage__validateProductDetails(page, chosenProducts, examples.buggyProductData);
+      await cartPage__validateProductDetails(page, chosenProducts);
     });
   });
 
   context('CartPage.STANDARD: When user clicks delete button on random item', () => {
     before(async () => {
-      const removedItem = page.locator(cartPage.items).nth(examples.removedProductIndex);
+      const removedItem = page.locator(cartPage.items).nth(examples.cartRowIndices.removed);
       removedProductTitle = await removedItem.locator(cartPage.item.title).innerText();
       await removedItem.locator(cartPage.item.remove).click();
     });
     it('CartPage.STANDARD: Then the number of products is decreased', async () => {
-      await expect(page.locator(cartPage.items)).toHaveCount(examples.indicesOfProducts.length - 1);
+      await expect(page.locator(cartPage.items)).toHaveCount(examples.cartItemCounts.afterRemoving);
     });
     it('CartPage.STANDARD: Then the Cart button with an appropriate number on the badge is displayed', async () => {
-      await headerComp__verifyCartBadge(page, examples.indicesOfProducts.length - 1);
+      await headerComp__verifyCartBadge(page, examples.cartItemCounts.afterRemoving);
     });
     it('CartPage.STANDARD: Then the removed product is not displayed', async () => {
-      await cartPage__verifyProductRemoved(page, removedProductTitle, examples.indicesOfProducts.length - 1);
+      await cartPage__verifyProductRemoved(page, removedProductTitle, examples.cartItemCounts.afterRemoving);
     });
   });
 
@@ -164,6 +167,7 @@ describe('CartPage: Given STANDARD user on Cart page and no products are added t
     });
     it('CartPage.STANDARD: Then Checkout page title is displayed', async () => {
       await expect(page.locator(checkoutPage.title)).toHaveText(l10n['checkoutPage.title']);
+      await expect(page.locator(checkoutPage.title)).toBeVisible();
     });
   });
 });

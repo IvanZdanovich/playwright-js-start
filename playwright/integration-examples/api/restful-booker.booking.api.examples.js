@@ -6,28 +6,22 @@ const namePrefix = `RbBk_${utils.generateRandomString(6)}_`;
 // Shared with partialCheckinOnly, which keeps the maximalPrice checkout.
 const _maximalPriceDates = { checkin: utils.getFutureDate(10), checkout: utils.getFutureDate(12) };
 const _withAllFieldsDates = { checkin: utils.getFutureDate(7), checkout: utils.getFutureDate(14) };
+// Any order other than DATE_FORMAT (YYYY-MM-DD) is invalid.
+const _dayFirstDateFormat = 'DD-MM-YYYY';
 const _partialCheckinDate = utils.getFutureDate(8);
 const _partialCheckoutDate = utils.getFutureDate(30);
 
 // One missing-booking ID shared by every test that targets a non-existing booking.
 const _nonExistingId = utils.getRandomElement([999999, 888888, 777777]);
 
-// Single-field partial update; each candidate states its request key and API response key.
-const _partialField = utils.getRandomElement([
-  { name: 'firstname', apiFieldName: 'firstname', value: `${namePrefix}${utils.generateRandomString(4)}` },
-  { name: 'lastname', apiFieldName: 'lastname', value: `${namePrefix}${utils.generateRandomString(6)}` },
-  { name: 'totalPrice', apiFieldName: 'totalprice', value: utils.getRandomNumber(300, 700) },
-  { name: 'additionalNeeds', apiFieldName: 'additionalneeds', value: 'Partial update test' },
-]);
-
-// removeProperty clones internally and handles dotted paths such as 'bookingDates.checkin'.
+// removeProperty clones internally and handles dotted paths such as 'bookingdates.checkin'.
 const _missingRequiredFieldName = utils.getRandomElement(REQUIRED_FIELDS);
 
-// The optional additionalNeeds may be dropped by the API instead of stored empty.
+// The optional additionalneeds may be dropped by the API instead of stored empty.
 const _emptyStringField = utils.getRandomElement([
-  { name: 'firstname', apiFieldName: 'firstname', expectedValues: [''] },
-  { name: 'lastname', apiFieldName: 'lastname', expectedValues: [''] },
-  { name: 'additionalNeeds', apiFieldName: 'additionalneeds', expectedValues: ['', undefined, null] },
+  { name: 'firstname', expectedValues: [''] },
+  { name: 'lastname', expectedValues: [''] },
+  { name: 'additionalneeds', expectedValues: ['', undefined, null] },
 ]);
 
 const validBookings = {
@@ -35,76 +29,76 @@ const validBookings = {
     bookingId: undefined,
     firstname: `${namePrefix}${utils.generateRandomString(4)}`,
     lastname: `${namePrefix}${utils.generateRandomString(6)}`,
-    totalPrice: utils.getRandomNumber(100, 1000),
-    depositPaid: true,
-    bookingDates: _withAllFieldsDates,
-    additionalNeeds: 'Breakfast',
+    totalprice: utils.getRandomNumber(PRICE.MIN, PRICE.MAX),
+    depositpaid: true,
+    bookingdates: _withAllFieldsDates,
+    additionalneeds: 'Breakfast',
   },
   withoutAdditionalNeeds: {
     bookingId: undefined,
     firstname: `${namePrefix}${utils.generateRandomString(4)}`,
     lastname: `${namePrefix}${utils.generateRandomString(6)}`,
-    totalPrice: utils.getRandomNumber(100, 1000),
-    depositPaid: true,
-    bookingDates: { checkin: utils.getFutureDate(7), checkout: utils.getFutureDate(14) },
+    totalprice: utils.getRandomNumber(PRICE.MIN, PRICE.MAX),
+    depositpaid: true,
+    bookingdates: { checkin: utils.getFutureDate(7), checkout: utils.getFutureDate(14) },
   },
   minimalPrice: {
     bookingId: undefined,
     firstname: `${namePrefix}${utils.generateRandomString(4)}`,
     lastname: `${namePrefix}${utils.generateRandomString(6)}`,
-    totalPrice: PRICE.MIN,
-    depositPaid: true,
-    bookingDates: { checkin: utils.getFutureDate(3), checkout: utils.getFutureDate(5) },
-    additionalNeeds: 'None',
+    totalprice: PRICE.MIN,
+    depositpaid: true,
+    bookingdates: { checkin: utils.getFutureDate(3), checkout: utils.getFutureDate(5) },
+    additionalneeds: 'None',
   },
   maximalPrice: {
     bookingId: undefined,
     firstname: `${namePrefix}${utils.generateRandomString(4)}`,
     lastname: `${namePrefix}${utils.generateRandomString(6)}`,
-    totalPrice: PRICE.MAX,
-    depositPaid: true,
-    bookingDates: _maximalPriceDates,
-    additionalNeeds: 'VIP Suite',
+    totalprice: PRICE.MAX,
+    depositpaid: true,
+    bookingdates: _maximalPriceDates,
+    additionalneeds: 'VIP Suite',
   },
   sameDayCheckout: {
     bookingId: undefined,
     firstname: `${namePrefix}${utils.generateRandomString(4)}`,
     lastname: `${namePrefix}${utils.generateRandomString(6)}`,
-    totalPrice: utils.getRandomNumber(50, 200),
-    depositPaid: true,
-    bookingDates: { checkin: utils.getFutureDate(5), checkout: utils.getFutureDate(5) },
-    additionalNeeds: 'Day use only',
+    totalprice: utils.getRandomNumber(PRICE.MIN, PRICE.MAX),
+    depositpaid: true,
+    bookingdates: { checkin: utils.getFutureDate(5), checkout: utils.getFutureDate(5) },
+    additionalneeds: 'Day use only',
   },
   longStay: {
     bookingId: undefined,
     firstname: `${namePrefix}${utils.generateRandomString(4)}`,
     lastname: `${namePrefix}${utils.generateRandomString(6)}`,
-    totalPrice: utils.getRandomNumber(5000, 10000),
-    depositPaid: false,
-    bookingDates: {
+    totalprice: utils.getRandomNumber(PRICE.MIN, PRICE.MAX),
+    depositpaid: false,
+    bookingdates: {
       checkin: utils.getFutureDate(30),
       checkout: utils.getFutureDate(30 + LONG_STAY_MIN_DAYS),
     },
-    additionalNeeds: 'Extended stay discount',
+    additionalneeds: 'Extended stay discount',
   },
   depositNotPaid: {
     bookingId: undefined,
     firstname: `${namePrefix}${utils.generateRandomString(4)}`,
     lastname: `${namePrefix}${utils.generateRandomString(6)}`,
-    totalPrice: utils.getRandomNumber(100, 500),
-    depositPaid: false,
-    bookingDates: { checkin: utils.getFutureDate(7), checkout: utils.getFutureDate(14) },
-    additionalNeeds: 'Payment on arrival',
+    totalprice: utils.getRandomNumber(PRICE.MIN, PRICE.MAX),
+    depositpaid: false,
+    bookingdates: { checkin: utils.getFutureDate(7), checkout: utils.getFutureDate(14) },
+    additionalneeds: 'Payment on arrival',
   },
   // API accepts zero price as valid (promotional bookings).
   zeroPrice: {
     bookingId: undefined,
     firstname: `${namePrefix}${utils.generateRandomString(4)}`,
     lastname: `${namePrefix}${utils.generateRandomString(6)}`,
-    totalPrice: PRICE.ZERO,
-    depositPaid: true,
-    bookingDates: { checkin: utils.getFutureDate(7), checkout: utils.getFutureDate(14) },
-    additionalNeeds: 'Promotional offer',
+    totalprice: PRICE.ZERO,
+    depositpaid: true,
+    bookingdates: { checkin: utils.getFutureDate(7), checkout: utils.getFutureDate(14) },
+    additionalneeds: 'Promotional offer',
   },
 };
 
@@ -116,10 +110,10 @@ const invalidBookings = {
         bookingId: undefined,
         firstname: `${namePrefix}${utils.generateRandomString(4)}`,
         lastname: `${namePrefix}${utils.generateRandomString(6)}`,
-        totalPrice: utils.getRandomNumber(100, 500),
-        depositPaid: true,
-        bookingDates: { checkin: utils.getFutureDate(7), checkout: utils.getFutureDate(14) },
-        additionalNeeds: null,
+        totalprice: utils.getRandomNumber(PRICE.MIN, PRICE.MAX),
+        depositpaid: true,
+        bookingdates: { checkin: utils.getFutureDate(7), checkout: utils.getFutureDate(14) },
+        additionalneeds: null,
       },
       _missingRequiredFieldName,
     ),
@@ -129,79 +123,77 @@ const invalidBookings = {
     bookingId: undefined,
     firstname: `${namePrefix}${utils.generateRandomString(4)}`,
     lastname: `${namePrefix}${utils.generateRandomString(6)}`,
-    totalPrice: 'not_a_number',
-    depositPaid: true,
-    bookingDates: { checkin: utils.getFutureDate(7), checkout: utils.getFutureDate(14) },
-    additionalNeeds: null,
+    totalprice: 'not_a_number',
+    depositpaid: true,
+    bookingdates: { checkin: utils.getFutureDate(7), checkout: utils.getFutureDate(14) },
+    additionalneeds: null,
   },
   depositAsString: {
     bookingId: undefined,
     firstname: `${namePrefix}${utils.generateRandomString(4)}`,
     lastname: `${namePrefix}${utils.generateRandomString(6)}`,
-    totalPrice: utils.getRandomNumber(100, 500),
-    depositPaid: 'yes',
-    bookingDates: { checkin: utils.getFutureDate(7), checkout: utils.getFutureDate(14) },
-    additionalNeeds: null,
+    totalprice: utils.getRandomNumber(PRICE.MIN, PRICE.MAX),
+    depositpaid: 'yes',
+    bookingdates: { checkin: utils.getFutureDate(7), checkout: utils.getFutureDate(14) },
+    additionalneeds: null,
   },
   firstnameAsNumber: {
     bookingId: undefined,
     firstname: 12345,
     lastname: `${namePrefix}${utils.generateRandomString(6)}`,
-    totalPrice: utils.getRandomNumber(100, 500),
-    depositPaid: true,
-    bookingDates: { checkin: utils.getFutureDate(7), checkout: utils.getFutureDate(14) },
-    additionalNeeds: null,
+    totalprice: utils.getRandomNumber(PRICE.MIN, PRICE.MAX),
+    depositpaid: true,
+    bookingdates: { checkin: utils.getFutureDate(7), checkout: utils.getFutureDate(14) },
+    additionalneeds: null,
   },
   lastnameAsBoolean: {
     bookingId: undefined,
     firstname: `${namePrefix}${utils.generateRandomString(4)}`,
     lastname: true,
-    totalPrice: utils.getRandomNumber(100, 500),
-    depositPaid: true,
-    bookingDates: { checkin: utils.getFutureDate(7), checkout: utils.getFutureDate(14) },
-    additionalNeeds: null,
+    totalprice: utils.getRandomNumber(PRICE.MIN, PRICE.MAX),
+    depositpaid: true,
+    bookingdates: { checkin: utils.getFutureDate(7), checkout: utils.getFutureDate(14) },
+    additionalneeds: null,
   },
   negativePrice: {
     bookingId: undefined,
     firstname: `${namePrefix}${utils.generateRandomString(4)}`,
     lastname: `${namePrefix}${utils.generateRandomString(6)}`,
-    totalPrice: -PRICE.MAX,
-    depositPaid: true,
-    bookingDates: { checkin: utils.getFutureDate(7), checkout: utils.getFutureDate(14) },
-    additionalNeeds: null,
+    totalprice: -PRICE.MAX,
+    depositpaid: true,
+    bookingdates: { checkin: utils.getFutureDate(7), checkout: utils.getFutureDate(14) },
+    additionalneeds: null,
   },
   invalidDateFormat: {
     bookingId: undefined,
     firstname: `${namePrefix}${utils.generateRandomString(4)}`,
     lastname: `${namePrefix}${utils.generateRandomString(6)}`,
-    totalPrice: utils.getRandomNumber(100, 500),
-    depositPaid: true,
-    // DD-MM-YYYY rather than DATE_FORMAT (YYYY-MM-DD)
-    bookingDates: { checkin: '01-12-2027', checkout: '15-12-2027' },
-    additionalNeeds: null,
+    totalprice: utils.getRandomNumber(PRICE.MIN, PRICE.MAX),
+    depositpaid: true,
+    bookingdates: { checkin: utils.getFutureDate(7, _dayFirstDateFormat), checkout: utils.getFutureDate(14, _dayFirstDateFormat) },
+    additionalneeds: null,
   },
   checkoutBeforeCheckin: {
     bookingId: undefined,
     firstname: `${namePrefix}${utils.generateRandomString(4)}`,
     lastname: `${namePrefix}${utils.generateRandomString(6)}`,
-    totalPrice: utils.getRandomNumber(100, 500),
-    depositPaid: true,
-    bookingDates: { checkin: utils.getFutureDate(14), checkout: utils.getFutureDate(7) },
-    additionalNeeds: null,
+    totalprice: utils.getRandomNumber(PRICE.MIN, PRICE.MAX),
+    depositpaid: true,
+    bookingdates: { checkin: utils.getFutureDate(14), checkout: utils.getFutureDate(7) },
+    additionalneeds: null,
   },
 
   emptyStringField: {
     name: _emptyStringField.name,
-    apiFieldName: _emptyStringField.apiFieldName,
     expectedValues: _emptyStringField.expectedValues,
     data: {
       bookingId: undefined,
       firstname: `${namePrefix}${utils.generateRandomString(4)}`,
       lastname: `${namePrefix}${utils.generateRandomString(6)}`,
-      totalPrice: utils.getRandomNumber(100, 500),
-      depositPaid: true,
-      bookingDates: { checkin: utils.getFutureDate(7), checkout: utils.getFutureDate(14) },
-      additionalNeeds: null,
+      totalprice: utils.getRandomNumber(PRICE.MIN, PRICE.MAX),
+      depositpaid: true,
+      bookingdates: { checkin: utils.getFutureDate(7), checkout: utils.getFutureDate(14) },
+      additionalneeds: null,
       [_emptyStringField.name]: '',
     },
   },
@@ -216,33 +208,52 @@ const updates = {
   full: {
     firstname: `${namePrefix}${utils.generateRandomString(4)}`,
     lastname: `${namePrefix}${utils.generateRandomString(6)}`,
-    totalPrice: utils.getRandomNumber(200, 800),
-    depositPaid: false,
-    bookingDates: { checkin: utils.getFutureDate(20), checkout: utils.getFutureDate(25) },
-    additionalNeeds: 'Updated requirements',
+    totalprice: utils.getRandomNumber(PRICE.MIN, PRICE.MAX),
+    depositpaid: false,
+    bookingdates: { checkin: utils.getFutureDate(20), checkout: utils.getFutureDate(25) },
+    additionalneeds: 'Updated requirements',
   },
   partialMultipleFields: {
     firstname: `${namePrefix}${utils.generateRandomString(4)}`,
-    totalPrice: utils.getRandomNumber(150, 350),
-    depositPaid: true,
-    additionalNeeds: 'Multiple fields update',
+    totalprice: utils.getRandomNumber(PRICE.MIN, PRICE.MAX),
+    depositpaid: true,
+    additionalneeds: 'Multiple fields update',
   },
   // checkout kept equal to the maximalPrice booking checkout so only the checkin is updated.
   partialCheckinOnly: {
-    bookingDates: { checkin: _partialCheckinDate, checkout: _maximalPriceDates.checkout },
+    bookingdates: { checkin: _partialCheckinDate, checkout: _maximalPriceDates.checkout },
   },
   partialCheckoutOnly: {
-    bookingDates: { checkin: _partialCheckinDate, checkout: _partialCheckoutDate },
+    bookingdates: { checkin: _partialCheckinDate, checkout: _partialCheckoutDate },
   },
-  partialField: {
-    name: _partialField.name,
-    value: _partialField.value,
-    apiFieldName: _partialField.apiFieldName,
-    updateData: { [_partialField.name]: _partialField.value },
-  },
+  // One random field per run; the price starts above PRICE.MIN because the updated booking already has the minimal price.
+  partialSingleField: utils.getRandomElement([
+    { firstname: `${namePrefix}${utils.generateRandomString(4)}` },
+    { lastname: `${namePrefix}${utils.generateRandomString(6)}` },
+    { totalprice: utils.getRandomNumber(PRICE.MIN + 1, PRICE.MAX) },
+    { additionalneeds: 'Partial update test' },
+  ]),
   partialForNonExistingId: {
     firstname: `${namePrefix}${utils.generateRandomString(4)}`,
   },
+};
+
+// The API returns a booking without its ID. A partial update keeps every field it does not send, so its expected
+// result is the source booking plus the sent fields.
+const expectedBookings = {
+  withAllFields: utils.removeProperty(validBookings.withAllFields, 'bookingId'),
+  withoutAdditionalNeeds: utils.removeProperty(validBookings.withoutAdditionalNeeds, 'bookingId'),
+  minimalPrice: utils.removeProperty(validBookings.minimalPrice, 'bookingId'),
+  maximalPrice: utils.removeProperty(validBookings.maximalPrice, 'bookingId'),
+  sameDayCheckout: utils.removeProperty(validBookings.sameDayCheckout, 'bookingId'),
+  longStay: utils.removeProperty(validBookings.longStay, 'bookingId'),
+  depositNotPaid: utils.removeProperty(validBookings.depositNotPaid, 'bookingId'),
+  zeroPrice: utils.removeProperty(validBookings.zeroPrice, 'bookingId'),
+  afterFullUpdate: updates.full,
+  afterSingleFieldUpdate: { ...utils.removeProperty(validBookings.minimalPrice, 'bookingId'), ...updates.partialSingleField },
+  afterCheckinUpdate: { ...utils.removeProperty(validBookings.maximalPrice, 'bookingId'), ...updates.partialCheckinOnly },
+  afterCheckoutUpdate: { ...utils.removeProperty(validBookings.maximalPrice, 'bookingId'), ...updates.partialCheckoutOnly },
+  afterMultipleFieldsUpdate: { ...utils.removeProperty(validBookings.longStay, 'bookingId'), ...updates.partialMultipleFields },
 };
 
 const filters = {
@@ -258,7 +269,6 @@ const invalidIds = {
   stringId: 'not_a_number',
   negativeId: -1,
   zeroId: 0,
-  floatId: 123.456,
   specialId: 'abc@123',
 };
 
@@ -277,6 +287,7 @@ export const booking__examples = {
   invalidCredentials,
   invalidToken,
   updates,
+  expectedBookings,
   filters,
   invalidIds,
 
@@ -319,16 +330,21 @@ export const booking__examples = {
         return validBookings.withAllFields.bookingId;
       },
     },
-    sameDayCheckout: {
+    deletedBooking: {
       get bookingId() {
-        return validBookings.sameDayCheckout.bookingId;
+        return validBookings.withAllFields.bookingId;
       },
     },
     nonExistingId: { bookingId: invalidIds.nonExistingId },
     stringId: { bookingId: invalidIds.stringId },
     negativeId: { bookingId: invalidIds.negativeId },
     zeroId: { bookingId: invalidIds.zeroId },
-    floatId: { bookingId: invalidIds.floatId },
+    // Half above an ID this run created, so the booking that a truncated ID returns is known.
+    floatId: {
+      get bookingId() {
+        return validBookings.withAllFields.bookingId + 0.5;
+      },
+    },
     specialId: { bookingId: invalidIds.specialId },
   },
 
@@ -339,7 +355,7 @@ export const booking__examples = {
       },
       body: updates.full,
     }),
-    withoutAuthentication: {
+    withInvalidToken: {
       token: invalidToken,
       get bookingId() {
         return validBookings.withoutAdditionalNeeds.bookingId;
@@ -357,7 +373,7 @@ export const booking__examples = {
       get bookingId() {
         return validBookings.minimalPrice.bookingId;
       },
-      body: updates.partialField.updateData,
+      body: updates.partialSingleField,
     }),
     checkinOnly: authorized({
       get bookingId() {
@@ -377,7 +393,7 @@ export const booking__examples = {
       },
       body: updates.partialMultipleFields,
     }),
-    withoutAuthentication: {
+    withInvalidToken: {
       token: invalidToken,
       get bookingId() {
         return validBookings.depositNotPaid.bookingId;
@@ -391,15 +407,15 @@ export const booking__examples = {
   },
 
   deleteRequests: {
-    sameDayCheckout: authorized({
-      get bookingId() {
-        return validBookings.sameDayCheckout.bookingId;
-      },
-    }),
-    withoutAuthentication: {
-      token: invalidToken,
+    withAllFields: authorized({
       get bookingId() {
         return validBookings.withAllFields.bookingId;
+      },
+    }),
+    withInvalidToken: {
+      token: invalidToken,
+      get bookingId() {
+        return validBookings.sameDayCheckout.bookingId;
       },
     },
     nonExistingId: authorized({

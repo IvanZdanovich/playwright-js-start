@@ -1,11 +1,18 @@
 import utils from '../../support/utils';
 import { PRODUCT_COUNT } from '../../constants/ui/inventory-page.ui.constraints';
-import { BUGGY_PRODUCT } from '../../constants/ui/product-catalog.ui.constraints';
 
-const _indicesOfProducts = utils.generateArrayOfRandomIndices(utils.getRandomNumber(1, PRODUCT_COUNT), PRODUCT_COUNT - 1);
+// At least two products, so one is left for Checkout after the removal, and up to the whole catalogue.
+const _addedProducts = utils.generateArrayOfRandomIndices(utils.getRandomNumber(2, PRODUCT_COUNT + 1), PRODUCT_COUNT - 1);
 
 export const cartPage__examples = {
-  indicesOfProducts: _indicesOfProducts,
-  removedProductIndex: utils.getRandomNumber(0, _indicesOfProducts.length),
-  buggyProductData: BUGGY_PRODUCT,
+  productIndices: {
+    added: _addedProducts,
+  },
+  cartRowIndices: {
+    removed: utils.getRandomNumber(0, _addedProducts.length),
+  },
+  cartItemCounts: {
+    afterAdding: _addedProducts.length,
+    afterRemoving: _addedProducts.length - 1,
+  },
 };
