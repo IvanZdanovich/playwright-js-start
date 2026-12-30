@@ -21,7 +21,7 @@ module.exports = {
     const filename = context.filename || context.getFilename?.() || '';
 
     // Only apply this rule to UI command files
-    if (!filename.includes('/commands/ui/') || !filename.endsWith('.ui.commands.js')) {
+    if (!/[\\/]commands[\\/]ui[\\/]/.test(filename) || !filename.endsWith('.ui.commands.js')) {
       return {};
     }
 

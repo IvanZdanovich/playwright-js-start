@@ -38,16 +38,6 @@ function isWithin(filePath, dir) {
   return relative !== '' && !relative.startsWith('..') && !path.isAbsolute(relative);
 }
 
-function listFileNames(dir) {
-  const snapshot = stagedSnapshot();
-  if (snapshot) return [...snapshot.files].filter((file) => path.dirname(file) === path.normalize(dir)).map((file) => path.basename(file));
-  try {
-    return fs.readdirSync(dir);
-  } catch {
-    return [];
-  }
-}
-
 /**
  * @param {Map<string, number>} dirMtimes
  * @returns {boolean} true when every recorded directory still has its cached mtime.
@@ -87,7 +77,8 @@ function walkCached(state, rootDirs, fileFilter) {
     return [...snapshot.files].filter((file) => rootDirs.some((dir) => isWithin(file, dir)) && fileFilter(path.basename(file)));
   }
 
-  if (state.paths !== null && state.dirMtimes !== null && dirsUnchanged(state.dirMtimes)) {
+  const roots = rootDirs.join('\n');
+  if (state.paths !== null && state.dirMtimes !== null && state.roots === roots && dirsUnchanged(state.dirMtimes)) {
     return state.paths;
   }
 
@@ -120,6 +111,7 @@ function walkCached(state, rootDirs, fileFilter) {
 
   state.paths = paths;
   state.dirMtimes = dirMtimes;
+  state.roots = roots;
   return paths;
 }
 
@@ -175,4 +167,4 @@ function readParsedCached(cache, filePath, parse) {
   return value;
 }
 
-module.exports = { walkCached, readParsedCached, useStagedSnapshot, listFileNames };
+module.exports = { walkCached, readParsedCached, useStagedSnapshot };

@@ -1,3 +1,5 @@
+const path = require('path');
+
 /**
  * Classifies spec calls into the three requirement levels the rules check. Specs use the keywords exported by
  * `playwright/support/fixtures.js`:
@@ -109,6 +111,26 @@ function getNodeTitle(node) {
 }
 
 /**
+ * The title of a block for a pattern check, with each `${…}` replaced by `XX`, which is valid in every title part.
+ * Null when the title is not text or opens with `${…}`, because its Module.Sub part is then unknown until run time.
+ */
+function titlePattern(node) {
+  const title = node.arguments[0];
+  if (title?.type !== 'TemplateLiteral' || title.expressions.length === 0) return getNodeTitle(node);
+  const parts = title.quasis.map((quasi) => quasi.value.cooked);
+  return parts[0] === '' ? null : parts.join('XX');
+}
+
+/**
+ * The project a file under `playwright/` belongs to, read from its path. Never the working directory: ESLint may run
+ * from a subfolder, where every selector and example would look unused and `--fix` would remove it.
+ */
+const PROJECT_FILE = /^(.*)[\\/]playwright[\\/](?:integration|e2e|integration-examples|e2e-examples|selectors)[\\/]/s;
+function projectRootOf(filename) {
+  return PROJECT_FILE.exec(filename || '')?.[1] ?? path.resolve(__dirname, '..');
+}
+
+/**
  * Spec rules apply only to Playwright spec files. Other files may call functions named `describe`, `it`, or `test` too, such as
  * `node:test` suites in `bin/__tests__/`, and their titles are not requirements.
  */
@@ -117,4 +139,4 @@ function isSpecFile(filename) {
   return SPEC_FILE.test(filename || '');
 }
 
-module.exports = { classify, callKind, callbackOf, getNodeTitle, calleePath, isSpecFile, describeDepth, KEYWORD_FOR_HOOK };
+module.exports = { classify, callKind, callbackOf, getNodeTitle, titlePattern, projectRootOf, calleePath, isSpecFile, describeDepth, KEYWORD_FOR_HOOK };

@@ -1,15 +1,15 @@
 const path = require('path');
 const fs = require('fs');
-const { readParsedCached, listFileNames } = require('./_scan-cache.js');
-const { classify } = require('./_test-blocks.js');
+const { readParsedCached, walkCached } = require('./_scan-cache.js');
+const { classify, projectRootOf } = require('./_test-blocks.js');
 
 // ---------------------------------------------------------------------------
 // Configuration
 // ---------------------------------------------------------------------------
 
-// Paths resolve from the working directory, which is the project root in every ESLint run (npm scripts, editors), as
-// in the other rules that scan the project. The root of the latest build is kept for the --fix exit handler.
-let _root = process.cwd();
+// Paths resolve from the project the linted file belongs to, as in the other rules that scan the project. The root of
+// the latest build is kept for the --fix exit handler.
+let _root = path.resolve(__dirname, '..');
 
 function expectedPaths(root = _root) {
   return {
@@ -33,9 +33,8 @@ const FILE_PATTERNS = {
   e2e: /\.ui\.spec\.js$|\.ui\.spec\.draft\.js$/,
 };
 
-// The spec type comes from the test folder that directly holds the file, never from a substring of the absolute path,
-// so a project under a folder such as ~/work/e2e-tests still classifies its integration specs correctly. Matching the
-// trailing folders also works when the editor opens the project through a symlink that the working directory resolves.
+// The spec type comes from the test folder that holds the file, at any depth, never from a substring of the absolute
+// path, so a project under a folder such as ~/work/e2e-tests still classifies its integration specs correctly.
 const SPEC_FOLDERS = {
   e2e: ['playwright', 'e2e', 'ui'],
   api: ['playwright', 'integration', 'api'],
@@ -43,8 +42,8 @@ const SPEC_FOLDERS = {
 };
 
 function specTypeOf(filename) {
-  const parentFolders = path.dirname(filename).split(/[\\/]/).slice(-3).join('/');
-  return ['e2e', 'api', 'ui'].find((type) => parentFolders === SPEC_FOLDERS[type].join('/') && FILE_PATTERNS[type].test(filename));
+  const inProject = path.relative(projectRootOf(filename), filename).replaceAll('\\', '/');
+  return ['e2e', 'api', 'ui'].find((type) => inProject.startsWith(`${SPEC_FOLDERS[type].join('/')}/`) && FILE_PATTERNS[type].test(filename));
 }
 
 // Detect --fix mode
@@ -66,6 +65,13 @@ const _currentStructures = {
   api: null,
   ui: null,
   e2e: null,
+};
+
+/** @type {Record<string, {paths: string[]|null, dirMtimes: Map<string, number>|null}>} */
+const _fileListStates = {
+  api: { paths: null, dirMtimes: null },
+  ui: { paths: null, dirMtimes: null },
+  e2e: { paths: null, dirMtimes: null },
 };
 
 let _exitHandlerRegistered = false;
@@ -210,10 +216,9 @@ function buildStructureFromTests(testType) {
   const pattern = FILE_PATTERNS[testType];
 
   const structure = {};
-  const files = listFileNames(testDir).filter((f) => pattern.test(f));
 
-  for (const file of files) {
-    const filePath = path.join(testDir, file);
+  // Specs may sit in nested folders, as custom/verify-spec-file-paths allows.
+  for (const filePath of walkCached(_fileListStates[testType], [testDir], (name) => pattern.test(name))) {
     const paths = processTestFile(filePath);
     for (const structurePath of paths) {
       addPathToStructure(structure, structurePath);
@@ -247,8 +252,8 @@ function loadCurrentStructure(testType) {
  * removed test files are picked up immediately. This replaces the previous
  * build-once latch that made a long-lived ESLint daemon serve stale structures.
  */
-function buildAllStructures() {
-  _root = process.cwd();
+function buildAllStructures(filename) {
+  _root = projectRootOf(filename);
   for (const testType of ['api', 'ui', 'e2e']) {
     _generatedStructures[testType] = buildStructureFromTests(testType);
     _currentStructures[testType] = loadCurrentStructure(testType);
@@ -327,7 +332,7 @@ module.exports = {
     if (!testType) return {};
 
     // Build all structures once per ESLint run
-    buildAllStructures();
+    buildAllStructures(filename);
     _registerExitHandler();
 
     const generatedStructure = _generatedStructures[testType];
